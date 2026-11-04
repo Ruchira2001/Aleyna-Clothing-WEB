@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@theme {
+  --font-inter: 'Inter', sans-serif;
+  --font-cormorant: 'Cormorant Garamond', Georgia, serif;
+  --font-bodoni: 'Bodoni Moda', 'Playfair Display', serif;
+  --font-playfair: 'Playfair Display', Georgia, serif;
+  
+  --color-brand-black: #0d0d0d;
+  --color-brand-offblack: #141414;
+  --color-brand-charcoal: #262626;
+  --color-brand-sand: #fbf9f5;
+  --color-brand-cream: #f4efe6;
+  --color-brand-beige: #e8e2d5;
+  --color-brand-muted: #737373;
+}
+
+@layer base {
+  * {
+    border-color: #e5e5e5;
+  }
+  
+  body {
+    font-family: var(--font-inter);
+    color: #1a1a1a;
+    background-color: #ffffff;
+    overflow-x: hidden;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+/* Custom Typography Classes */
+.font-editorial {
+  font-family: var(--font-bodoni);
+}
+
+.font-serif-luxury {
+  font-family: var(--font-cormorant);
+}
+
+.font-sans-clean {
+  font-family: var(--font-inter);
+}
+
+/* Custom Scrollbar for Luxury Experience */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+::-webkit-scrollbar-thumb {
+  background: #c5c5c5;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #888888;
+}
+
+/* Smooth Image Hover Zoom */
+.img-zoom-container {
+  overflow: hidden;
+}
+.img-zoom-container img {
+  transition: transform 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.img-zoom-container:hover img {
+  transform: scale(1.05);
+}
+
+/* Text Selection */
+::selection {
+  background-color: #000000;
+  color: #ffffff;
+}

@@ -1,0 +1,12 @@
+export { AdminLoginPage } from './AdminLoginPage';
+export { DashboardPage } from './DashboardPage';
+export { ProductsPage } from './ProductsPage';
+export { AddProductPage } from './AddProductPage';
+export { CategoriesPage } from './CategoriesPage';
+export { AddCategoryPage } from './AddCategoryPage';
+export { CollectionsPage } from './CollectionsPage';
+export { AddCollectionPage } from './AddCollectionPage';
+export { OrdersPage } from './OrdersPage';
+export { OrderDetailPage } from './OrderDetailPage';
+export { ReturnsPage } from './ReturnsPage';
+export { ReturnDetailPage } from './ReturnDetailPage';

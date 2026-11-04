@@ -1,0 +1,12 @@
+export { AdminLoginPage } from '../pages/AdminLoginPage';
+export { DashboardPage } from '../pages/DashboardPage';
+export { ProductsPage } from '../pages/ProductsPage';
+export { AddProductPage } from '../pages/AddProductPage';
+export { CategoriesPage } from '../pages/CategoriesPage';
+export { AddCategoryPage } from '../pages/AddCategoryPage';
+export { CollectionsPage } from '../pages/CollectionsPage';
+export { AddCollectionPage } from '../pages/AddCollectionPage';
+export { OrdersPage } from '../pages/OrdersPage';
+export { OrderDetailPage } from '../pages/OrderDetailPage';
+export { ReturnsPage } from '../pages/ReturnsPage';
+export { ReturnDetailPage } from '../pages/ReturnDetailPage';

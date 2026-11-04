@@ -1,0 +1,21 @@
+/* Aleyna Admin Portal - Application Styles */
+
+img {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+button:focus-visible {
+  outline: 1.5px solid #111111;
+  outline-offset: 2px;
+}
+

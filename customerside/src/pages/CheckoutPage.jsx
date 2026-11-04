@@ -1,0 +1,1369 @@
+import React, { useState } from 'react';
+import { Check, X } from 'lucide-react';
+import { useCart } from '../context/CartContext';
+import { products } from '../data/products';
+
+/* ─── Figma typography token ─── */
+const inter = "'Inter', sans-serif";
+
+/* ─── Stepper tab data (4 visual tabs) ─── */
+const STEPS = ['Information', 'Shipping', 'Payment', 'Confirmation'];
+
+/* ─────────────────────────────────────────
+   SHARED: Cart Items Breakdown
+   Renders item cards, subtotal, shipping, and divider line above Total.
+───────────────────────────────────────── */
+function CartItemsBreakdown({
+  items,
+  subtotal,
+  updateQuantity,
+  removeItem,
+  shippingCost,
+}) {
+  const formatLKR = (n) =>
+    `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  return (
+    <div className="flex flex-col select-none" style={{ width: '561px' }}>
+      {/* Item list */}
+      <div className="flex flex-col">
+        {items.map((item) => (
+          <div key={item.key}>
+            {/* itembox: width:561, height:178, gap:16 */}
+            <div
+              className="flex items-start"
+              style={{ width: '561px', height: '178px', gap: '16px' }}
+            >
+              {/* image card: width:137, height:178 */}
+              <div
+                className="shrink-0 bg-[#ebe8e1] overflow-hidden"
+                style={{ width: '137px', height: '178px' }}
+              >
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="w-full h-full object-cover object-center"
+                />
+              </div>
+
+              {/* item details column: width:408 (561 - 137 - 16 = 408), height:178 */}
+              <div
+                className="flex-1 flex flex-col justify-between"
+                style={{ height: '178px', width: '408px' }}
+              >
+                {/* Top Section: Title + Close Button + Product Code */}
+                <div>
+                  <div className="flex items-start justify-between">
+                    <span
+                      style={{
+                        fontFamily: inter,
+                        fontWeight: 400,
+                        fontSize: '16px',
+                        lineHeight: '100%',
+                        letterSpacing: '-0.02em',
+                        color: '#000000',
+                        height: '19px',
+                      }}
+                    >
+                      {item.name}
+                    </span>
+
+                    <button
+                      onClick={() => removeItem(item.key)}
+                      className="cursor-pointer flex items-center justify-center hover:opacity-60 transition-opacity p-0 border-none bg-transparent"
+                      style={{ width: '16px', height: '16px', color: '#777777' }}
+                      aria-label="Remove item"
+                    >
+                      <X style={{ width: '16px', height: '16px' }} strokeWidth={1.5} />
+                    </button>
+                  </div>
+
+                  {/* Product Code: width:408, height:15, Inter 12px 400, color:#777777 */}
+                  <span
+                    style={{
+                      fontFamily: inter,
+                      fontWeight: 400,
+                      fontSize: '12px',
+                      lineHeight: '100%',
+                      letterSpacing: '-0.02em',
+                      color: '#777777',
+                      height: '15px',
+                      display: 'block',
+                      marginTop: '6px',
+                    }}
+                  >
+                    Product Code: {item.code || 'ANA-10033/T'}
+                  </span>
+                </div>
+
+                {/* Bottom Section: Color above, [Size: M] + [- 1 +] + [Price] on the exact same baseline */}
+                <div>
+                  {/* Color: Blank */}
+                  <span
+                    style={{
+                      fontFamily: inter,
+                      fontWeight: 400,
+                      fontSize: '12px',
+                      lineHeight: '100%',
+                      letterSpacing: '-0.02em',
+                      color: '#777777',
+                      height: '15px',
+                      display: 'block',
+                      marginBottom: '8px',
+                    }}
+                  >
+                    Color: {item.color}
+                  </span>
+
+                  {/* Bottom line: Size: M on left, quantity & price on right */}
+                  <div
+                    className="flex items-center justify-between"
+                    style={{ height: '15px' }}
+                  >
+                    {/* Size: M */}
+                    <span
+                      style={{
+                        fontFamily: inter,
+                        fontWeight: 400,
+                        fontSize: '12px',
+                        lineHeight: '100%',
+                        letterSpacing: '-0.02em',
+                        color: '#777777',
+                        height: '15px',
+                      }}
+                    >
+                      Size: {item.size}
+                    </span>
+
+                    {/* Quantity controls + Price */}
+                    <div className="flex items-center gap-[48px]">
+                      {/* - + number box: width:58, height:15, gap:12 */}
+                      <div
+                        className="flex items-center"
+                        style={{ width: '58px', height: '15px', gap: '12px' }}
+                      >
+                        <button
+                          onClick={() => updateQuantity(item.key, -1)}
+                          className="cursor-pointer text-black hover:opacity-60 transition-opacity p-0 bg-transparent border-none flex items-center justify-center"
+                          style={{ fontFamily: inter, fontSize: '13px', lineHeight: '100%' }}
+                          aria-label="Decrease quantity"
+                        >
+                          —
+                        </button>
+                        <span
+                          style={{
+                            fontFamily: inter,
+                            fontWeight: 400,
+                            fontSize: '12px',
+                            lineHeight: '100%',
+                            color: '#000000',
+                          }}
+                        >
+                          {item.quantity}
+                        </span>
+                        <button
+                          onClick={() => updateQuantity(item.key, 1)}
+                          className="cursor-pointer text-black hover:opacity-60 transition-opacity p-0 bg-transparent border-none flex items-center justify-center"
+                          style={{ fontFamily: inter, fontSize: '13px', lineHeight: '100%' }}
+                          aria-label="Increase quantity"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      {/* LKR 2,850.00: width:74, height:15, Inter 12px 400, letter-spacing:-2%, color:#000000 */}
+                      <span
+                        style={{
+                          fontFamily: inter,
+                          fontWeight: 400,
+                          fontSize: '12px',
+                          lineHeight: '100%',
+                          letterSpacing: '-0.02em',
+                          color: '#000000',
+                          height: '15px',
+                          textAlign: 'right',
+                          minWidth: '74px',
+                        }}
+                      >
+                        {formatLKR(item.price * item.quantity)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* line: width:560, height:0, border: 1px solid #E1E1E1 */}
+            <div
+              style={{
+                width: '560px',
+                height: '0px',
+                borderTop: '1px solid #E1E1E1',
+                margin: '24px 0',
+              }}
+            />
+          </div>
+        ))}
+      </div>
+
+      {/* Breakdown: Subtotal & Shipping */}
+      <div className="flex flex-col" style={{ marginTop: '8px' }}>
+        <div
+          className="flex items-center justify-between"
+          style={{ width: '561px', height: '19px' }}
+        >
+          <span
+            style={{
+              fontFamily: inter,
+              fontWeight: 400,
+              fontSize: '16px',
+              lineHeight: '100%',
+              letterSpacing: '-0.02em',
+              color: '#777777',
+              height: '19px',
+            }}
+          >
+            Subtotal:
+          </span>
+
+          <span
+            style={{
+              fontFamily: inter,
+              fontWeight: 400,
+              fontSize: '16px',
+              lineHeight: '100%',
+              letterSpacing: '-0.02em',
+              color: '#777777',
+              height: '19px',
+            }}
+          >
+            {formatLKR(subtotal)}
+          </span>
+        </div>
+
+        <div
+          className="flex items-center justify-between"
+          style={{ width: '561px', height: '19px', marginTop: '12px' }}
+        >
+          <span
+            style={{
+              fontFamily: inter,
+              fontWeight: 400,
+              fontSize: '16px',
+              lineHeight: '100%',
+              letterSpacing: '-0.02em',
+              color: '#777777',
+              height: '19px',
+            }}
+          >
+            Shipping:
+          </span>
+
+          <span
+            style={{
+              fontFamily: inter,
+              fontWeight: 400,
+              fontSize: '16px',
+              lineHeight: '100%',
+              letterSpacing: '-0.02em',
+              color: '#777777',
+              height: '19px',
+            }}
+          >
+            {shippingCost === 0 ? 'Calculated at next Step' : formatLKR(shippingCost)}
+          </span>
+        </div>
+
+        {/* Divider line directly above Total */}
+        <div
+          style={{
+            width: '560px',
+            height: '0px',
+            borderTop: '1px solid #E1E1E1',
+            margin: '20px 0 0 0',
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────
+   SHARED: Labeled Input Field
+───────────────────────────────────────── */
+function LabelInput({ placeholder, value, onChange, type = 'text', fullWidth = false }) {
+  return (
+    <div
+      style={{
+        width: fullWidth ? '681px' : '332.5px',
+        height: '45px',
+        border: '1px solid #E1E1E1',
+        position: 'relative',
+        display: 'flex',
+        alignItems: 'center',
+        background: '#FFFFFF',
+      }}
+    >
+      <input
+        type={type}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        className="w-full h-full bg-transparent outline-none border-none text-[12px] text-black placeholder:text-[#777777]"
+        style={{
+          fontFamily: inter,
+          fontWeight: 400,
+          fontSize: '12px',
+          lineHeight: '100%',
+          letterSpacing: '0',
+          paddingLeft: '16px',
+          paddingRight: '16px',
+        }}
+      />
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────
+   SHARED: Buttons
+───────────────────────────────────────── */
+function BackButton({ onClick, label = 'Back' }) {
+  return (
+    <button
+      onClick={onClick}
+      className="cursor-pointer flex items-center justify-center hover:bg-neutral-50 transition-colors"
+      style={{
+        width: '331px',
+        height: '45px',
+        gap: '10px',
+        paddingTop: '12px',
+        paddingRight: '146px',
+        paddingBottom: '12px',
+        paddingLeft: '146px',
+        border: '1px solid #000000',
+        background: '#FFFFFF',
+      }}
+    >
+      <span
+        style={{
+          fontFamily: inter,
+          fontWeight: 400,
+          fontSize: '16px',
+          lineHeight: '100%',
+          letterSpacing: '-0.02em',
+          color: '#000000',
+          height: '19px',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {label}
+      </span>
+    </button>
+  );
+}
+
+function NextButton({ onClick, label = 'Next' }) {
+  return (
+    <button
+      onClick={onClick}
+      className="cursor-pointer flex items-center justify-center hover:bg-neutral-800 transition-colors"
+      style={{
+        width: '331px',
+        height: '45px',
+        gap: '10px',
+        paddingTop: '12px',
+        paddingRight: '147px',
+        paddingBottom: '12px',
+        paddingLeft: '147px',
+        background: '#000000',
+        border: '1px solid #000000',
+      }}
+    >
+      <span
+        style={{
+          fontFamily: inter,
+          fontWeight: 400,
+          fontSize: '16px',
+          lineHeight: '100%',
+          letterSpacing: '-0.02em',
+          color: '#FFFFFF',
+          height: '19px',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {label}
+      </span>
+    </button>
+  );
+}
+
+/* ─────────────────────────────────────────
+   STEPPER TABS HEADER
+───────────────────────────────────────── */
+function StepperTabs({ currentTab, completedTabs, onTabClick }) {
+  const underlineWidths = [98, 70, 70, 108];
+
+  return (
+    <div
+      className="flex items-center gap-[48px] select-none"
+      style={{ height: '40px', alignItems: 'flex-start' }}
+    >
+      {STEPS.map((stepName, idx) => {
+        const isActive = idx === currentTab;
+        const isCompleted = completedTabs.includes(idx);
+        return (
+          <div
+            key={stepName}
+            onClick={() => onTabClick(idx)}
+            className="flex flex-col items-start cursor-pointer"
+          >
+            <div className="flex items-center gap-[6px]">
+              <span
+                style={{
+                  fontFamily: inter,
+                  fontWeight: 400,
+                  fontSize: '16px',
+                  lineHeight: '100%',
+                  letterSpacing: '0',
+                  color: isActive ? '#000000' : '#777777',
+                  height: '19px',
+                }}
+              >
+                {stepName}
+              </span>
+              {isCompleted && (
+                <Check className="w-3.5 h-3.5 text-black" />
+              )}
+            </div>
+
+            {/* Active section underline: 16px gap below text */}
+            {isActive && (
+              <div
+                style={{
+                  width: `${underlineWidths[idx]}px`,
+                  height: '0px',
+                  borderTop: '1px solid #000000',
+                  marginTop: '16px',
+                }}
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   STEP 0 — INFORMATION FORM
+───────────────────────────────────────── */
+function StepInformation({ form, setForm }) {
+  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+
+  return (
+    <div className="flex flex-col select-none" style={{ width: '681px' }}>
+      {/* Contact * Section */}
+      <div className="flex flex-col" style={{ gap: '16px' }}>
+        <span
+          style={{
+            fontFamily: inter,
+            fontWeight: 400,
+            fontSize: '16px',
+            lineHeight: '100%',
+            letterSpacing: '0',
+            color: '#000000',
+            height: '19px',
+            display: 'block',
+          }}
+        >
+          Contact *
+        </span>
+
+        {/* First Name + Last Name row */}
+        <div className="flex items-center gap-[16px]">
+          <LabelInput placeholder="First Name" value={form.firstName} onChange={set('firstName')} />
+          <LabelInput placeholder="Last Name" value={form.lastName} onChange={set('lastName')} />
+        </div>
+
+        {/* E-mail + Phone row */}
+        <div className="flex items-center gap-[16px]">
+          <LabelInput placeholder="E-mail" value={form.email} onChange={set('email')} type="email" />
+          <LabelInput placeholder="Phone" value={form.phone} onChange={set('phone')} type="tel" />
+        </div>
+      </div>
+
+      {/* Horizontal divider line: width 681px */}
+      <div
+        style={{
+          width: '681px',
+          height: '0px',
+          borderTop: '1px solid #E1E1E1',
+          margin: '32px 0',
+        }}
+      />
+
+      {/* Shopping adress * Section */}
+      <div className="flex flex-col" style={{ gap: '16px' }}>
+        <span
+          style={{
+            fontFamily: inter,
+            fontWeight: 400,
+            fontSize: '16px',
+            lineHeight: '100%',
+            letterSpacing: '0',
+            color: '#000000',
+            height: '19px',
+            display: 'block',
+          }}
+        >
+          Shopping adress *
+        </span>
+
+        {/* Country + City row */}
+        <div className="flex items-center gap-[16px]">
+          <LabelInput placeholder="Country" value={form.country} onChange={set('country')} />
+          <LabelInput placeholder="City" value={form.city} onChange={set('city')} />
+        </div>
+
+        {/* Street address + Postal Code row */}
+        <div className="flex items-center gap-[16px]">
+          <LabelInput placeholder="Street adress" value={form.street} onChange={set('street')} />
+          <LabelInput placeholder="Postal Code" value={form.postalCode} onChange={set('postalCode')} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   STEP 1 — SHIPPING FORM
+   Number of days displayed in the exact horizontal center of the lines
+───────────────────────────────────────── */
+function StepShipping({ shipping, setShipping }) {
+  const options = [
+    { id: 'standard', label: 'Standard Shipping', duration: '3-5 Days', price: 'Free', cost: 0 },
+    { id: 'fast', label: 'Fast Shipping', duration: '1-2 Days', price: 'LKR 500.00', cost: 500 },
+  ];
+
+  return (
+    <div className="flex flex-col select-none" style={{ width: '681px' }}>
+      <span
+        style={{
+          fontFamily: inter,
+          fontWeight: 400,
+          fontSize: '16px',
+          lineHeight: '100%',
+          letterSpacing: '0',
+          color: '#000000',
+          height: '19px',
+          display: 'block',
+          marginBottom: '28px',
+        }}
+      >
+        Shipping Method
+      </span>
+
+      <div className="flex flex-col">
+        {options.map((opt) => {
+          const isSelected = shipping === opt.id;
+          return (
+            <div
+              key={opt.id}
+              onClick={() => setShipping(opt.id)}
+              className="relative flex items-center cursor-pointer select-none"
+              style={{
+                width: '681px',
+                height: '56px',
+                borderBottom: '1px solid #E1E1E1',
+              }}
+            >
+              {/* Left: Radio button + Label */}
+              <div className="flex items-center gap-[16px]">
+                <div
+                  style={{
+                    width: '19px',
+                    height: '19px',
+                    borderRadius: '50%',
+                    background: isSelected ? '#000000' : 'transparent',
+                    border: isSelected ? 'none' : '1px solid #777777',
+                    flexShrink: 0,
+                  }}
+                />
+
+                <span
+                  style={{
+                    fontFamily: inter,
+                    fontWeight: 400,
+                    fontSize: '16px',
+                    lineHeight: '100%',
+                    letterSpacing: '-0.02em',
+                    color: isSelected ? '#000000' : '#777777',
+                    height: '19px',
+                  }}
+                >
+                  {opt.label}
+                </span>
+              </div>
+
+              {/* Center: Number of days horizontally centered on the line */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  pointerEvents: 'none',
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: inter,
+                    fontWeight: 400,
+                    fontSize: '16px',
+                    lineHeight: '100%',
+                    letterSpacing: '-0.02em',
+                    color: isSelected ? '#000000' : '#777777',
+                    height: '19px',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {opt.duration}
+                </span>
+              </div>
+
+              {/* Right: Price / Free */}
+              <div className="ml-auto">
+                <span
+                  style={{
+                    fontFamily: inter,
+                    fontWeight: 400,
+                    fontSize: '16px',
+                    lineHeight: '100%',
+                    letterSpacing: '-0.02em',
+                    color: isSelected ? '#000000' : '#777777',
+                    height: '19px',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {opt.price}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   STEP 2 — PAYMENT METHOD SELECTION
+   Shows names of payment types & radio buttons ONLY with extra spacing.
+───────────────────────────────────────── */
+function StepPaymentMethod({ paymentMethod, setPaymentMethod }) {
+  const methods = [
+    { id: 'credit', label: 'Credit card' },
+    { id: 'koko', label: 'koko' },
+    { id: 'minpay', label: 'Min Pay' },
+  ];
+
+  return (
+    <div className="flex flex-col select-none" style={{ width: '681px' }}>
+      <span
+        style={{
+          fontFamily: inter,
+          fontWeight: 400,
+          fontSize: '16px',
+          lineHeight: '100%',
+          letterSpacing: '0',
+          color: '#000000',
+          height: '19px',
+          display: 'block',
+          marginBottom: '28px',
+        }}
+      >
+        Payment method
+      </span>
+
+      <div className="flex flex-col">
+        {methods.map((m) => {
+          const isSelected = paymentMethod === m.id;
+          return (
+            <div
+              key={m.id}
+              onClick={() => setPaymentMethod(m.id)}
+              className="flex items-center cursor-pointer select-none"
+              style={{
+                width: '681px',
+                height: '56px',
+                gap: '24px',
+                borderBottom: '1px solid #E1E1E1',
+              }}
+            >
+              <div
+                style={{
+                  width: '19px',
+                  height: '19px',
+                  borderRadius: '50%',
+                  background: isSelected ? '#000000' : 'transparent',
+                  border: isSelected ? 'none' : '1px solid #777777',
+                  flexShrink: 0,
+                }}
+              />
+
+              <span
+                style={{
+                  fontFamily: inter,
+                  fontWeight: 400,
+                  fontSize: '16px',
+                  lineHeight: '100%',
+                  letterSpacing: '-0.02em',
+                  color: isSelected ? '#000000' : '#777777',
+                  height: '19px',
+                  flex: 1,
+                }}
+              >
+                {m.label}
+              </span>
+
+              {m.id === 'credit' && isSelected && (
+                <div className="flex items-center gap-[8px] ml-auto">
+                  <div
+                    className="flex items-center justify-center"
+                    style={{
+                      width: '40px',
+                      height: '24px',
+                      background: '#EB001B',
+                      borderRadius: '3px',
+                      position: 'relative',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '24px',
+                        height: '24px',
+                        borderRadius: '50%',
+                        background: '#F79E1B',
+                        position: 'absolute',
+                        right: '0',
+                      }}
+                    />
+                  </div>
+                  <div
+                    className="flex items-center justify-center"
+                    style={{ width: '40px', height: '24px', background: '#1434CB', borderRadius: '3px' }}
+                  >
+                    <span
+                      style={{
+                        fontFamily: inter,
+                        fontSize: '9px',
+                        fontWeight: 700,
+                        color: '#FFFFFF',
+                        fontStyle: 'italic',
+                      }}
+                    >
+                      VISA
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   STEP 3 — PAYMENT DETAILS FORM
+   Shown on clicking Next from payment method selection.
+───────────────────────────────────────── */
+function StepPaymentForm({ paymentForm, setPaymentForm }) {
+  const setField = (field) => (e) =>
+    setPaymentForm((f) => ({ ...f, [field]: e.target.value }));
+
+  return (
+    <div className="flex flex-col select-none" style={{ width: '681px' }}>
+      <span
+        style={{
+          fontFamily: inter,
+          fontWeight: 400,
+          fontSize: '16px',
+          lineHeight: '100%',
+          letterSpacing: '0',
+          color: '#000000',
+          height: '19px',
+          display: 'block',
+          marginBottom: '28px',
+        }}
+      >
+        Payment method
+      </span>
+
+      <div className="flex flex-col" style={{ gap: '16px' }}>
+        <div className="flex items-center gap-[16px]">
+          <LabelInput
+            placeholder="Name on the Card"
+            value={paymentForm.nameOnCard}
+            onChange={setField('nameOnCard')}
+          />
+          <LabelInput
+            placeholder="Card Number"
+            value={paymentForm.cardNumber}
+            onChange={setField('cardNumber')}
+          />
+        </div>
+        <LabelInput
+          placeholder="Address"
+          value={paymentForm.address}
+          onChange={setField('address')}
+          fullWidth
+        />
+        <div className="flex items-center gap-[16px]">
+          <LabelInput
+            placeholder="Expire Date"
+            value={paymentForm.expireDate}
+            onChange={setField('expireDate')}
+          />
+          <LabelInput
+            placeholder="CVC"
+            value={paymentForm.cvc}
+            onChange={setField('cvc')}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   STEP 4 — CONFIRMATION FORM
+───────────────────────────────────────── */
+function StepConfirmation({
+  form,
+  shipping,
+  paymentMethod,
+  onEditStep,
+}) {
+  const shippingLabel = shipping === 'standard' ? 'Standard Shipping' : 'Fast Shipping';
+  const paymentLabel =
+    paymentMethod === 'credit' ? 'Credit Card' : paymentMethod === 'koko' ? 'Koko' : 'Min Pay';
+
+  const summaryRows = [
+    {
+      label: 'Contact information',
+      value: `${form.firstName || 'S'} ${form.lastName || 'Perera'}, ${form.email || 'sperera111@gmail.com'}, ${form.phone || '+94 70 320 2004'}`,
+      targetStep: 0,
+    },
+    {
+      label: 'Shipping address',
+      value: `${form.country || 'Sri Lanka'}, ${form.city || 'Colombo'}, ${form.street || 'colombo 7'}, ${form.postalCode || '12000'}`,
+      targetStep: 0,
+    },
+    {
+      label: 'Shipping method',
+      value: shippingLabel,
+      targetStep: 1,
+    },
+    {
+      label: 'Payment information',
+      value: paymentLabel,
+      targetStep: 2,
+    },
+  ];
+
+  return (
+    <div className="flex flex-col select-none" style={{ width: '681px' }}>
+      <div className="flex flex-col" style={{ gap: '16px' }}>
+        {summaryRows.map((row) => (
+          <div
+            key={row.label}
+            className="flex flex-col"
+            style={{
+              width: '681px',
+              minHeight: '62px',
+              gap: '8px',
+              paddingBottom: '16px',
+              borderBottom: '1px solid #E1E1E1',
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <span
+                style={{
+                  fontFamily: inter,
+                  fontWeight: 400,
+                  fontSize: '16px',
+                  lineHeight: '100%',
+                  letterSpacing: '-0.02em',
+                  color: '#000000',
+                  height: '19px',
+                }}
+              >
+                {row.label}
+              </span>
+
+              <button
+                onClick={() => onEditStep(row.targetStep)}
+                className="cursor-pointer hover:opacity-70 transition-opacity"
+                style={{
+                  fontFamily: inter,
+                  fontWeight: 400,
+                  fontSize: '16px',
+                  lineHeight: '100%',
+                  letterSpacing: '-0.02em',
+                  color: '#000000',
+                  height: '19px',
+                  textDecoration: 'underline',
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                }}
+              >
+                Edit
+              </button>
+            </div>
+
+            <span
+              style={{
+                fontFamily: inter,
+                fontWeight: 400,
+                fontSize: '16px',
+                lineHeight: '100%',
+                letterSpacing: '-0.02em',
+                color: '#777777',
+                height: '19px',
+              }}
+            >
+              {row.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   STEP 5 — THANK YOU ORDER MESSAGE (Left column)
+   Centered alignment matching Figma design screenshot:
+   width: 495, height: 58 (heading 48px, text-align: center)
+   description: width 495, height 60, line-height: 20px, text-align: center
+   feel free: width 495, height 20, line-height: 20px, text-align: center
+   Back to shopping button: width 331, height 45, centered
+───────────────────────────────────────── */
+function StepOrderSuccess({ orderNumber, onContinue }) {
+  return (
+    <div
+      className="flex flex-col items-center justify-center select-none"
+      style={{ width: '681px', paddingTop: '40px' }}
+    >
+      <div
+        className="flex flex-col items-center text-center"
+        style={{ width: '495px', gap: '20px' }}
+      >
+        {/* Thank you for order!: width:495, height:58, Inter 48px 400, text-align:center */}
+        <h1
+          style={{
+            fontFamily: inter,
+            fontWeight: 400,
+            fontSize: '48px',
+            lineHeight: '100%',
+            letterSpacing: '0',
+            textAlign: 'center',
+            color: '#000000',
+            width: '495px',
+            minHeight: '58px',
+            margin: 0,
+          }}
+        >
+          Thank you for order!
+        </h1>
+
+        {/* Your order...: width:495, height:60, Inter 16px 400, line-height:20px, text-align:center */}
+        <p
+          style={{
+            fontFamily: inter,
+            fontWeight: 400,
+            fontSize: '16px',
+            lineHeight: '20px',
+            letterSpacing: '0',
+            textAlign: 'center',
+            color: '#000000',
+            width: '495px',
+            minHeight: '60px',
+            margin: 0,
+          }}
+        >
+          Your order #{orderNumber} has been received and is now being processed.
+          Once it&apos;s packed, we&apos;ll hand it over to the carrier and you&apos;ll receive a
+          tracking number via email.
+        </p>
+
+        {/* Feel free...: width:495, height:20, Inter 16px 400, line-height:20px, text-align:center */}
+        <p
+          style={{
+            fontFamily: inter,
+            fontWeight: 400,
+            fontSize: '16px',
+            lineHeight: '20px',
+            letterSpacing: '0',
+            textAlign: 'center',
+            color: '#000000',
+            width: '495px',
+            height: '20px',
+            margin: 0,
+          }}
+        >
+          Feel free to continue shopping while we take care of the rest.
+        </p>
+
+        {/* Back to Shopping button: width:331, height:45, centered */}
+        <button
+          onClick={onContinue}
+          className="cursor-pointer flex items-center justify-center hover:bg-neutral-800 transition-colors"
+          style={{
+            width: '331px',
+            height: '45px',
+            gap: '10px',
+            paddingTop: '12px',
+            paddingRight: '100px',
+            paddingBottom: '12px',
+            paddingLeft: '100px',
+            background: '#000000',
+            border: '1px solid #000000',
+            marginTop: '16px',
+          }}
+        >
+          <span
+            style={{
+              fontFamily: inter,
+              fontWeight: 400,
+              fontSize: '16px',
+              lineHeight: '100%',
+              letterSpacing: '-0.02em',
+              color: '#FFFFFF',
+              height: '19px',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Back to Shopping
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   MAIN CHECKOUT PAGE
+   Steps:
+     0: Information
+     1: Shipping
+     2: Payment Method Selection
+     3: Payment Details Form
+     4: Confirmation
+     5: Thank you order message (with Cart alongside on the right)
+───────────────────────────────────────── */
+export const CheckoutPage = () => {
+  const { cart, updateQuantity, removeFromCart, navigateTo, checkoutStep } = useCart();
+
+  /* Default design items matching the Figma screenshot */
+  const defaultItems = [
+    {
+      key: 'default-prod-8',
+      id: 'prod-8',
+      name: 'Black Satin Lace-Up Crop Top',
+      code: 'ANA-10033/T',
+      price: 2850,
+      image: products.find((p) => p.id === 'prod-8')?.images[1] || products.find((p) => p.id === 'prod-8')?.images[0],
+      size: 'M',
+      color: 'Blank',
+      quantity: 1,
+    },
+    {
+      key: 'default-prod-3',
+      id: 'prod-3',
+      name: 'Basic Fitted Tank Top',
+      code: 'ANA-10203/T',
+      price: 3300,
+      image: products.find((p) => p.id === 'prod-3')?.images[0],
+      size: 'M',
+      color: 'Brown',
+      quantity: 1,
+    },
+  ];
+
+  const [localCart, setLocalCart] = useState(() => (cart.length > 0 ? cart : defaultItems));
+
+  const handleUpdateQty = (key, delta) => {
+    if (cart.length > 0) {
+      updateQuantity(key, delta);
+    }
+    setLocalCart((prev) =>
+      prev
+        .map((item) => (item.key === key ? { ...item, quantity: Math.max(1, item.quantity + delta) } : item))
+        .filter(Boolean)
+    );
+  };
+
+  const handleRemoveItem = (key) => {
+    if (cart.length > 0) {
+      removeFromCart(key);
+    }
+    setLocalCart((prev) => prev.filter((item) => item.key !== key));
+  };
+
+  const displayItems = localCart;
+  const subtotal = displayItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  /* Step state:
+     0: Information
+     1: Shipping
+     2: Payment method selection
+     3: Payment details form
+     4: Confirmation
+     5: Thank you order message
+  */
+  const [step, setStep] = useState(() => (typeof checkoutStep === 'number' ? checkoutStep : 0));
+
+  /* Form state */
+  const [form, setForm] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    country: '',
+    city: '',
+    street: '',
+    postalCode: '',
+  });
+
+  const [shipping, setShipping] = useState('standard');
+  const [paymentMethod, setPaymentMethod] = useState('credit');
+  const [paymentForm, setPaymentForm] = useState({
+    nameOnCard: '',
+    cardNumber: '',
+    address: '',
+    expireDate: '',
+    cvc: '',
+  });
+
+  const shippingCost = step >= 1 && shipping === 'fast' ? 500 : 0;
+  const total = subtotal + shippingCost;
+  const [orderNumber] = useState(() => Math.floor(10000 + Math.random() * 90000));
+
+  /* Map step to visual stepper tab (0: Information, 1: Shipping, 2: Payment, 3: Confirmation) */
+  const currentTab = step === 0 ? 0 : step === 1 ? 1 : step === 2 || step === 3 ? 2 : 3;
+
+  /* Completed tabs for checkmark badges */
+  const completedTabs = [];
+  if (step > 0) completedTabs.push(0);
+  if (step > 1) completedTabs.push(1);
+  if (step > 3) completedTabs.push(2);
+  if (step > 4) completedTabs.push(3);
+
+  const advance = (from) => {
+    if (from === 2) {
+      if (paymentMethod === 'credit') {
+        setStep(3);
+      } else {
+        setStep(4);
+      }
+    } else {
+      setStep(from + 1);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goBack = (to) => {
+    setStep(to);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const formatLKR = (n) =>
+    `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  return (
+    <div className="w-full bg-white min-h-screen pt-[120px] pb-24">
+      {/* 1440px canvas container with 40px left & right margins */}
+      <div className="w-full max-w-[1440px] mx-auto px-[40px]">
+
+        {/* 2-column layout ACTIVE FOR ALL STEPS 0 through 5 (including Thank you message) */}
+        <div className="w-full flex flex-col">
+
+          {/* ── ROW 1: Sections navigation (left) & Cart title (right) ON THE EXACT SAME LINE ── */}
+          <div
+            className="flex items-start justify-between select-none"
+            style={{ width: '100%', marginBottom: '40px' }}
+          >
+            {/* Left: Stepper Tabs (width: 681px) - hidden on Thank you screen */}
+            <div style={{ width: '681px' }}>
+              {step < 5 && (
+                <StepperTabs
+                  currentTab={currentTab}
+                  completedTabs={completedTabs}
+                  onTabClick={(tabIdx) => {
+                    if (tabIdx === 0 && step > 0) setStep(0);
+                    if (tabIdx === 1 && step > 1) setStep(1);
+                    if (tabIdx === 2 && step > 2) setStep(2);
+                    if (tabIdx === 3 && step > 3) setStep(4);
+                  }}
+                />
+              )}
+            </div>
+
+            {/* Right: Cart heading (width: 561px) */}
+            <div style={{ width: '561px' }}>
+              <h2
+                style={{
+                  fontFamily: inter,
+                  fontWeight: 400,
+                  fontSize: '40px',
+                  lineHeight: '100%',
+                  letterSpacing: '0',
+                  color: '#000000',
+                  margin: 0,
+                  height: '40px',
+                }}
+              >
+                Cart
+              </h2>
+            </div>
+          </div>
+
+          {/* ── ROW 2: Form content / Thank you message (left) & Cart items breakdown (right) ── */}
+          <div
+            className="flex items-start justify-between select-none"
+            style={{ width: '100%' }}
+          >
+            {/* Left column (width 681px) */}
+            <div style={{ width: '681px', minHeight: '440px' }}>
+              {step === 0 && (
+                <StepInformation form={form} setForm={setForm} />
+              )}
+              {step === 1 && (
+                <StepShipping shipping={shipping} setShipping={setShipping} />
+              )}
+              {step === 2 && (
+                <StepPaymentMethod
+                  paymentMethod={paymentMethod}
+                  setPaymentMethod={setPaymentMethod}
+                />
+              )}
+              {step === 3 && (
+                <StepPaymentForm
+                  paymentForm={paymentForm}
+                  setPaymentForm={setPaymentForm}
+                />
+              )}
+              {step === 4 && (
+                <StepConfirmation
+                  form={form}
+                  shipping={shipping}
+                  paymentMethod={paymentMethod}
+                  onEditStep={(targetStep) => setStep(targetStep)}
+                />
+              )}
+              {step === 5 && (
+                <StepOrderSuccess
+                  orderNumber={orderNumber}
+                  onContinue={() => navigateTo('home')}
+                />
+              )}
+            </div>
+
+            {/* Right cart items breakdown (width 561px) */}
+            <div style={{ width: '561px' }}>
+              <CartItemsBreakdown
+                items={displayItems}
+                subtotal={subtotal}
+                updateQuantity={handleUpdateQty}
+                removeItem={handleRemoveItem}
+                shippingCost={shippingCost}
+              />
+            </div>
+          </div>
+
+          {/* ── ROW 3: Next/Back button (left) & Total line (right) ON THE EXACT SAME LINE ── */}
+          <div
+            className="flex items-center justify-between select-none"
+            style={{ width: '100%', marginTop: '32px' }}
+          >
+            {/* Left: Next button (or Back + Next) (width 681px) */}
+            <div style={{ width: '681px' }}>
+              {step === 0 && (
+                <div className="flex justify-end">
+                  <NextButton onClick={() => advance(0)} />
+                </div>
+              )}
+              {step === 1 && (
+                <div className="flex items-center gap-[16px]">
+                  <BackButton onClick={() => goBack(0)} />
+                  <NextButton onClick={() => advance(1)} />
+                </div>
+              )}
+              {step === 2 && (
+                <div className="flex items-center gap-[16px]">
+                  <BackButton onClick={() => goBack(1)} />
+                  <NextButton onClick={() => advance(2)} />
+                </div>
+              )}
+              {step === 3 && (
+                <div className="flex items-center gap-[16px]">
+                  <BackButton onClick={() => goBack(2)} />
+                  <NextButton onClick={() => advance(3)} />
+                </div>
+              )}
+              {step === 4 && (
+                <div className="flex items-center gap-[16px]">
+                  <BackButton onClick={() => goBack(paymentMethod === 'credit' ? 3 : 2)} />
+                  <NextButton onClick={() => advance(4)} label="Place Order" />
+                </div>
+              )}
+              {step === 5 && (
+                <div style={{ width: '681px', height: '45px' }} />
+              )}
+            </div>
+
+            {/* Right: Total row (width 561px) */}
+            <div style={{ width: '561px' }}>
+              <div
+                className="flex items-center justify-between"
+                style={{ width: '561px', height: '45px' }}
+              >
+                <span
+                  style={{
+                    fontFamily: inter,
+                    fontWeight: 400,
+                    fontSize: '20px',
+                    lineHeight: '100%',
+                    letterSpacing: '0',
+                    color: '#000000',
+                  }}
+                >
+                  Total:
+                </span>
+                <span
+                  style={{
+                    fontFamily: inter,
+                    fontWeight: 400,
+                    fontSize: '20px',
+                    lineHeight: '100%',
+                    letterSpacing: '0',
+                    color: '#000000',
+                  }}
+                >
+                  {formatLKR(shippingCost === 0 ? subtotal : total)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  );
+};
+
+export default CheckoutPage;

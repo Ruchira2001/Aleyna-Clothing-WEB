@@ -1,0 +1,22 @@
+/* Aleyna Clothing - Application Styles */
+
+/* Ensure smooth image transitions across all product cards */
+img {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Hide scrollbar for clean horizontal product trays while preserving scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle luxury button focus rings */
+button:focus-visible {
+  outline: 1.5px solid #111111;
+  outline-offset: 2px;
+}

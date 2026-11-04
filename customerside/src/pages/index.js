@@ -1,0 +1,12 @@
+export { HomePage } from './HomePage';
+export { ProductsPage } from './ProductsPage';
+export { ProductDetailPage } from './ProductDetailPage';
+export { AboutPage } from './AboutPage';
+export { ContactPage } from './ContactPage';
+export { CheckoutPage } from './CheckoutPage';
+export { AccountPage } from './AccountPage';
+export { LoginPage } from './LoginPage';
+export { RegisterPage } from './RegisterPage';
+export { OrdersPage } from './OrdersPage';
+export { FavouritesPage } from './FavouritesPage';
+export { AdminLoginPage } from './AdminLoginPage';
