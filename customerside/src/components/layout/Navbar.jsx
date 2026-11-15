@@ -236,7 +236,7 @@ export const Navbar = () => {
               <User style={{ width: '16px', height: '16px' }} strokeWidth={1.8} />
             </button>
 
-            {/* Shopping Cart Icon (16x16) - opens checkout page Information section directly */}
+            {/* Shopping Cart Icon (16x16) - opens normal cart view (step 0) */}
             <button
               onClick={() => {
                 setIsCartOpen(false);

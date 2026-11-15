@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { AccountSidebar } from '../components/account/AccountSidebar';
+import { LoginPage } from './LoginPage';
 import { customerApi } from '../services/api';
 
 const inter = "'Inter', sans-serif";
@@ -9,17 +10,12 @@ const inter = "'Inter', sans-serif";
 export const AccountPage = () => {
   const { currentUser, setCurrentUser, navigateTo } = useCart();
 
-  /* If user is not logged in, show login prompt or redirect */
-  const user = currentUser || {
-    firstName: 'Vinod',
-    lastName: 'Canda',
-    email: 'vinodchand@gmail.com',
-    phone: '+94 70 232 2222',
-    country: 'Sri Lanka',
-    city: 'Piliyandala',
-    street: 'Piliyandala, 14 kanuwe',
-    postalCode: '12000',
-  };
+  /* If user is not logged in, render LoginPage (first view of Account) */
+  if (!currentUser) {
+    return <LoginPage />;
+  }
+
+  const user = currentUser;
 
   const [contactEdit, setContactEdit] = useState(false);
   const [addressEdit, setAddressEdit] = useState(false);

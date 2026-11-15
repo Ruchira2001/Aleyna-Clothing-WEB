@@ -29,19 +29,12 @@ export const CartProvider = ({ children }) => {
 
   const [currentUser, setCurrentUser] = useState(() => {
     try {
+      const token = localStorage.getItem('aleyna_customer_token');
       const saved = localStorage.getItem('aleyna_user');
-      return saved
-        ? JSON.parse(saved)
-        : {
-            firstName: 'Vinod',
-            lastName: 'Canda',
-            email: 'vinodchand@gmail.com',
-            phone: '+94 70 232 2222',
-            country: 'Sri Lanka',
-            city: 'Piliyandala',
-            street: 'Piliyandala, 14 kanuwe',
-            postalCode: '12000',
-          };
+      if (token && saved) {
+        return JSON.parse(saved);
+      }
+      return null;
     } catch {
       return null;
     }
@@ -125,11 +118,8 @@ export const CartProvider = ({ children }) => {
     }
   }, [currentUser]);
 
-  const showToast = (message) => {
-    setToast(message);
-    setTimeout(() => {
-      setToast(null);
-    }, 3000);
+  const showToast = () => {
+    // Toast messages disabled per user request
   };
 
   const addToCart = (product, size = 'S', color = null, quantity = 1) => {
@@ -162,8 +152,8 @@ export const CartProvider = ({ children }) => {
       }
     });
 
-    showToast(`Added "${product.name}" (${size}) to bag`);
-    setIsCartOpen(true);
+    setIsCartOpen(false);
+    navigateTo('checkout', 'All', 0);
   };
 
   const updateQuantity = (key, delta) => {

@@ -70,14 +70,6 @@ function App() {
       <SideMenuDrawer />
       <CartDrawer />
       <SearchModal />
-
-      {/* Toast Notification Pill */}
-      {toast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-black text-white px-5 py-3 text-xs uppercase tracking-wider font-medium shadow-2xl flex items-center gap-2 border border-neutral-700 animate-in fade-in slide-in-from-bottom-3 duration-300">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-          <span>{toast}</span>
-        </div>
-      )}
     </div>
   );
 }

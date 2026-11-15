@@ -9,7 +9,8 @@ export const SideMenuDrawer = () => {
     navigateTo, 
     cartCount, 
     setIsCartOpen, 
-    setIsSearchOpen 
+    setIsSearchOpen,
+    currentUser
   } = useCart();
   const [isClothingOpen, setIsClothingOpen] = useState(true);
 
@@ -37,7 +38,7 @@ export const SideMenuDrawer = () => {
           <button 
             onClick={() => {
               setIsMenuOpen(false);
-              navigateTo('account');
+              navigateTo(currentUser ? 'account' : 'login');
             }}
             className="cursor-pointer hover:opacity-75 transition-opacity"
             aria-label="Account"
@@ -310,7 +311,7 @@ export const SideMenuDrawer = () => {
         <div 
           onClick={() => {
             setIsMenuOpen(false);
-            navigateTo('account');
+            navigateTo(currentUser ? 'account' : 'login');
           }}
           className="flex items-center pt-8 mt-12 cursor-pointer hover:opacity-80 transition-opacity"
           style={{
@@ -329,13 +330,13 @@ export const SideMenuDrawer = () => {
           >
             <img
               src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"
-              alt="S.Perera"
+              alt={currentUser ? `${currentUser.firstName || 'User'}` : 'Guest'}
               className="w-full h-full object-cover"
               style={{ width: '56px', height: '56px' }}
             />
           </div>
 
-          {/* Text Stack: S.Perera + Level 01 */}
+          {/* Text Stack */}
           <div className="flex flex-col justify-center shrink-0">
             <p 
               className="m-0"
@@ -350,7 +351,7 @@ export const SideMenuDrawer = () => {
                 color: '#000000'
               }}
             >
-              S.Perera
+              {currentUser ? (currentUser.firstName || 'User') : 'Log In'}
             </p>
             <p 
               className="m-0 mt-1"
@@ -365,7 +366,7 @@ export const SideMenuDrawer = () => {
                 color: '#969696'
               }}
             >
-              Level 01
+              {currentUser ? 'My Account' : 'Welcome'}
             </p>
           </div>
         </div>

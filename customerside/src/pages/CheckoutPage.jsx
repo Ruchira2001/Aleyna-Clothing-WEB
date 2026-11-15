@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Check, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { products } from '../data/products';
@@ -275,15 +275,17 @@ function CartItemsBreakdown({
           </span>
         </div>
 
-        {/* Divider line directly above Total */}
-        <div
-          style={{
-            width: '560px',
-            height: '0px',
-            borderTop: '1px solid #E1E1E1',
-            margin: '20px 0 0 0',
-          }}
-        />
+        {/* Divider line directly above Total - only if there are items */}
+        {items.length > 0 && (
+          <div
+            style={{
+              width: '560px',
+              height: '0px',
+              borderTop: '1px solid #E1E1E1',
+              margin: '20px 0 0 0',
+            }}
+          />
+        )}
       </div>
     </div>
   );
@@ -1069,33 +1071,11 @@ export const CheckoutPage = () => {
   const { cart, updateQuantity, removeFromCart, clearCart, navigateTo, checkoutStep } = useCart();
   const [placedOrderNumber, setPlacedOrderNumber] = useState(null);
 
-  /* Default design items matching the Figma screenshot */
-  const defaultItems = [
-    {
-      key: 'default-prod-8',
-      id: 'prod-8',
-      name: 'Black Satin Lace-Up Crop Top',
-      code: 'ANA-10033/T',
-      price: 2850,
-      image: products.find((p) => p.id === 'prod-8')?.images[1] || products.find((p) => p.id === 'prod-8')?.images[0],
-      size: 'M',
-      color: 'Blank',
-      quantity: 1,
-    },
-    {
-      key: 'default-prod-3',
-      id: 'prod-3',
-      name: 'Basic Fitted Tank Top',
-      code: 'ANA-10203/T',
-      price: 3300,
-      image: products.find((p) => p.id === 'prod-3')?.images[0],
-      size: 'M',
-      color: 'Brown',
-      quantity: 1,
-    },
-  ];
+  const [localCart, setLocalCart] = useState(() => cart || []);
 
-  const [localCart, setLocalCart] = useState(() => (cart.length > 0 ? cart : defaultItems));
+  useEffect(() => {
+    setLocalCart(cart || []);
+  }, [cart]);
 
   const handleUpdateQty = (key, delta) => {
     if (cart.length > 0) {
