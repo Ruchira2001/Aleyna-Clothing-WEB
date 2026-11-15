@@ -95,6 +95,12 @@ exports.createCollection = async (req, res, next) => {
       image: image || ''
     });
 
+    // Real-Time Socket Broadcast
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('collections:changed', { action: 'created', collection });
+    }
+
     res.status(201).json({
       success: true,
       message: 'Collection created successfully',
@@ -146,6 +152,12 @@ exports.deleteCollection = async (req, res, next) => {
         success: false,
         message: 'Collection not found'
       });
+    }
+
+    // Real-Time Socket Broadcast
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('collections:changed', { action: 'deleted', id });
     }
 
     res.status(200).json({

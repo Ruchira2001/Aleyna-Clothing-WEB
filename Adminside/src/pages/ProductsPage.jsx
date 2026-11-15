@@ -5,6 +5,7 @@ import {
   Menu, 
   Filter, 
   Edit3, 
+  Trash2,
   ChevronLeft, 
   ChevronRight, 
   ChevronDown 
@@ -14,7 +15,7 @@ import cropFrontImg from '../assets/black-satin-crop-front.png';
 import cropBackImg from '../assets/black-satin-crop-back.png';
 
 export const ProductsPage = () => {
-  const { navigateTo, products = [] } = useAdmin();
+  const { navigateTo, products = [], deleteProduct, bulkDeleteProducts } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItems, setSelectedItems] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -48,17 +49,37 @@ export const ProductsPage = () => {
           Products
         </h1>
 
-        {/* Top Right Add Product Button */}
-        <button
-          type="button"
-          onClick={() => navigateTo('add-product')}
-          className="h-[52px] px-6 rounded-[42px] bg-[#1B1B1B] hover:bg-black active:scale-[0.98] text-white flex items-center gap-2 cursor-pointer transition-all shadow-xs"
-        >
-          <Plus className="w-5 h-5 text-white" strokeWidth={2.2} />
-          <span className="text-[16px] font-normal tracking-[-0.05em] leading-none text-white">
-            Add Product
-          </span>
-        </button>
+        <div className="flex items-center gap-3">
+          {selectedItems.length > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (window.confirm(`Delete ${selectedItems.length} selected products?`)) {
+                  await bulkDeleteProducts(selectedItems);
+                  setSelectedItems([]);
+                }
+              }}
+              className="h-[52px] px-6 rounded-[42px] bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white flex items-center gap-2 cursor-pointer transition-all shadow-xs"
+            >
+              <Trash2 className="w-5 h-5 text-white" strokeWidth={2} />
+              <span className="text-[16px] font-normal tracking-[-0.05em] leading-none text-white">
+                Delete ({selectedItems.length})
+              </span>
+            </button>
+          )}
+
+          {/* Top Right Add Product Button */}
+          <button
+            type="button"
+            onClick={() => navigateTo('add-product')}
+            className="h-[52px] px-6 rounded-[42px] bg-[#1B1B1B] hover:bg-black active:scale-[0.98] text-white flex items-center gap-2 cursor-pointer transition-all shadow-xs"
+          >
+            <Plus className="w-5 h-5 text-white" strokeWidth={2.2} />
+            <span className="text-[16px] font-normal tracking-[-0.05em] leading-none text-white">
+              Add Product
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Search Bar & Action Filters Row */}
@@ -174,14 +195,28 @@ export const ProductsPage = () => {
 
                     {/* Action */}
                     <td className="py-4 px-6 text-center">
-                      <button
-                        type="button"
-                        onClick={() => navigateTo('add-product')}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent mx-auto"
-                        title="Edit Product"
-                      >
-                        <Edit3 className="w-4 h-4 stroke-[1.8]" />
-                      </button>
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => navigateTo('add-product')}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent"
+                          title="Edit Product"
+                        >
+                          <Edit3 className="w-4 h-4 stroke-[1.8]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (window.confirm(`Delete product "${product.name}"?`)) {
+                              await deleteProduct(product.id);
+                            }
+                          }}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer border-none bg-transparent"
+                          title="Delete Product"
+                        >
+                          <Trash2 className="w-4 h-4 stroke-[1.8]" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

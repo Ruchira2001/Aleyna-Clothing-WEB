@@ -203,11 +203,12 @@ exports.updateProfile = async (req, res, next) => {
     if (lastName) user.lastName = lastName;
     if (phone) user.phone = phone;
 
+    const currentAddr = user.address || {};
     user.address = {
-      country: country !== undefined ? country : user.address.country,
-      city: city !== undefined ? city : user.address.city,
-      street: street !== undefined ? street : user.address.street,
-      postalCode: postalCode !== undefined ? postalCode : user.address.postalCode,
+      country: country !== undefined ? country : (currentAddr.country || 'Sri Lanka'),
+      city: city !== undefined ? city : (currentAddr.city || ''),
+      street: street !== undefined ? street : (currentAddr.street || ''),
+      postalCode: postalCode !== undefined ? postalCode : (currentAddr.postalCode || ''),
       isDefault: true
     };
 

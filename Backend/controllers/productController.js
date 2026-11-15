@@ -227,6 +227,13 @@ exports.createProduct = async (req, res, next) => {
       );
     }
 
+    // Real-Time Socket Broadcast
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('products:changed', { action: 'created', product: newProduct });
+      io.emit('dashboard:changed', { action: 'product_created' });
+    }
+
     res.status(201).json({
       success: true,
       message: 'Product created successfully',
@@ -261,6 +268,12 @@ exports.updateProduct = async (req, res, next) => {
       runValidators: true
     });
 
+    // Real-Time Socket Broadcast
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('products:changed', { action: 'updated', product });
+    }
+
     res.status(200).json({
       success: true,
       message: 'Product updated successfully',
@@ -286,6 +299,13 @@ exports.deleteProduct = async (req, res, next) => {
       });
     }
 
+    // Real-Time Socket Broadcast
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('products:changed', { action: 'deleted', id });
+      io.emit('dashboard:changed', { action: 'product_deleted' });
+    }
+
     res.status(200).json({
       success: true,
       message: 'Product deleted successfully'
@@ -309,6 +329,13 @@ exports.bulkDeleteProducts = async (req, res, next) => {
     }
 
     await Product.deleteMany({ _id: { $in: ids } });
+
+    // Real-Time Socket Broadcast
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('products:changed', { action: 'bulk_deleted', ids });
+      io.emit('dashboard:changed', { action: 'products_deleted' });
+    }
 
     res.status(200).json({
       success: true,

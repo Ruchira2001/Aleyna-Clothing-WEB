@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { products as initialProducts } from '../data/products';
 import { customerApi } from '../services/api';
+import { getSocket } from '../services/socket';
 
 const CartContext = createContext();
 
@@ -68,7 +69,9 @@ export const CartProvider = ({ children }) => {
         setProductsList(res.products.map(p => ({
           ...p,
           id: p._id || p.id,
-          images: p.images && p.images.length ? p.images : (initialProducts.find(ip => ip.code === p.code)?.images || initialProducts[0].images)
+          images: p.images && p.images.length 
+            ? p.images.map(img => typeof img === 'string' && img.startsWith('/uploads') ? `http://localhost:5000${img}` : img)
+            : (initialProducts.find(ip => ip.code === p.code)?.images || initialProducts[0].images)
         })));
       }
     } catch (e) {
@@ -78,6 +81,20 @@ export const CartProvider = ({ children }) => {
 
   useEffect(() => {
     refreshProducts();
+
+    const socket = getSocket();
+    const handleProductsChange = () => {
+      console.log('⚡ [Customer Real-Time] products:changed event received');
+      refreshProducts();
+    };
+
+    socket.on('products:changed', handleProductsChange);
+    const interval = setInterval(refreshProducts, 5000);
+
+    return () => {
+      socket.off('products:changed', handleProductsChange);
+      clearInterval(interval);
+    };
   }, [refreshProducts]);
 
   useEffect(() => {

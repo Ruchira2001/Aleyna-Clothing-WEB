@@ -1,8 +1,10 @@
 const express = require('express');
+const http = require('http');
 const path = require('path');
 const dotenv = require('dotenv');
 const cors = require('cors');
 const morgan = require('morgan');
+const { Server } = require('socket.io');
 
 // Load environment variables
 dotenv.config();
@@ -11,12 +13,33 @@ dotenv.config();
 const connectDB = require('./config/db');
 connectDB();
 
-// Initialize Express App
+// Initialize Express App and HTTP Server
 const app = express();
+const server = http.createServer(app);
+
+// Initialize Socket.io for Real-Time synchronization
+const io = new Server(server, {
+  cors: {
+    origin: '*', // Allow all origins in dev, configurable for production
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    credentials: true
+  }
+});
+
+// Attach io to express app so controllers can emit real-time events
+app.set('io', io);
+
+io.on('connection', (socket) => {
+  console.log(`⚡ [Real-Time Socket Connected]: ${socket.id}`);
+
+  socket.on('disconnect', () => {
+    console.log(`🔌 [Real-Time Socket Disconnected]: ${socket.id}`);
+  });
+});
 
 // Middlewares
 app.use(cors({
-  origin: '*', // Allow all origins in dev, configurable for production
+  origin: '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-guest-session-id']
 }));
@@ -38,6 +61,7 @@ app.get('/', (req, res) => {
     project: 'Aleyna Clothing Website Backend API',
     version: '1.0.0',
     documentation: '/api/health',
+    realTime: 'Socket.IO enabled',
     timestamp: new Date().toISOString()
   });
 });
@@ -47,6 +71,7 @@ app.get('/api/health', (req, res) => {
     status: 'OK',
     uptime: process.uptime(),
     dbConnected: require('mongoose').connection.readyState === 1,
+    realtime: 'Socket.IO active',
     endpoints: {
       auth: '/api/auth (register, login, admin-login, me, profile)',
       products: '/api/products (filter, search, sort, crud, bestsellers)',
@@ -72,15 +97,15 @@ app.use('/api/cart', require('./routes/cartRoutes'));
 app.use('/api/dashboard', require('./routes/dashboardRoutes'));
 app.use('/api/upload', require('./routes/uploadRoutes'));
 
-// Error handling middleware
+// Aleyna Backend Server entrypoint
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 app.use(notFound);
 app.use(errorHandler);
 
-// Start Server
+// Start Server with Socket.io attached
 const PORT = process.env.PORT || 5000;
-const server = app.listen(PORT, () => {
-  console.log(`🚀 Aleyna Backend Server running in ${process.env.NODE_ENV || 'development'} mode on http://localhost:${PORT}`);
+server.listen(PORT, () => {
+  console.log(`🚀 Aleyna Backend Server (with Real-Time Socket.io) running in ${process.env.NODE_ENV || 'development'} mode on http://localhost:${PORT}`);
 });
 
 // Handle unhandled promise rejections
@@ -88,5 +113,4 @@ process.on('unhandledRejection', (err) => {
   console.error(`Unhandled Rejection Error: ${err.message}`);
 });
 
-module.exports = app;
-
+module.exports = { app, server, io };

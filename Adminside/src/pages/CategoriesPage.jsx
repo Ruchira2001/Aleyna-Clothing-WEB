@@ -5,6 +5,7 @@ import {
   Menu, 
   Filter, 
   Edit3, 
+  Trash2,
   ChevronLeft, 
   ChevronRight, 
   ChevronDown 
@@ -20,7 +21,7 @@ import imgShorts from '../assets/d5173723af181338cd32456aa5ed6c9d81ca8177.png';
 import imgSkirts from '../assets/adfd034fbf26ab4c252909694d39d359abd861fd.png';
 
 export const CategoriesPage = () => {
-  const { navigateTo, categories = [] } = useAdmin();
+  const { navigateTo, categories = [], deleteCategory } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItems, setSelectedItems] = useState([]);
 
@@ -173,14 +174,28 @@ export const CategoriesPage = () => {
 
                     {/* Action */}
                     <td className="py-4 px-6 text-center">
-                      <button
-                        type="button"
-                        onClick={() => navigateTo('add-category')}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent mx-auto"
-                        title="Edit Category"
-                      >
-                        <Edit3 className="w-4 h-4 stroke-[1.8]" />
-                      </button>
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => navigateTo('add-category')}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent"
+                          title="Edit Category"
+                        >
+                          <Edit3 className="w-4 h-4 stroke-[1.8]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm(`Delete category "${cat.name}"?`)) {
+                              deleteCategory(cat.id);
+                            }
+                          }}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer border-none bg-transparent"
+                          title="Delete Category"
+                        >
+                          <Trash2 className="w-4 h-4 stroke-[1.8]" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

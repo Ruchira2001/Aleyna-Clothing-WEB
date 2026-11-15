@@ -96,6 +96,12 @@ exports.createCategory = async (req, res, next) => {
       image: image || ''
     });
 
+    // Real-Time Socket Broadcast
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('categories:changed', { action: 'created', category });
+    }
+
     res.status(201).json({
       success: true,
       message: 'Category created successfully',
@@ -147,6 +153,12 @@ exports.deleteCategory = async (req, res, next) => {
         success: false,
         message: 'Category not found'
       });
+    }
+
+    // Real-Time Socket Broadcast
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('categories:changed', { action: 'deleted', id });
     }
 
     res.status(200).json({

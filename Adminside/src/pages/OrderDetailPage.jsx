@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAdmin } from '../context/AdminContext';
+import { adminApi } from '../services/api';
 import { 
   ArrowLeft, 
   Printer, 
@@ -13,7 +14,10 @@ import cropFrontImg from '../assets/black-satin-crop-front.png';
 import yellowDressImg from '../assets/5f2708abded80f0ceaf3faf5aa06391ac5f53ab0.png';
 
 export const OrderDetailPage = () => {
-  const { navigateTo, updateDeliveryTracking, updateOrderStatus, selectedOrderId } = useAdmin();
+  const { navigateTo, updateDeliveryTracking, updateOrderStatus, selectedOrderId, orders = [] } = useAdmin();
+
+  const [orderData, setOrderData] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   // Status and Modals
   const [orderStatus, setOrderStatus] = useState('Processing');
@@ -27,40 +31,120 @@ export const OrderDetailPage = () => {
 
   // Customer details
   const [customerName, setCustomerName] = useState('Vinod Canda');
-  const [shippingAddress, setShippingAddress] = useState('colombo 3, SL');
-  const [emailAddress, setEmailAddress] = useState('test@gmail.com');
-  const [contactNumber, setContactNumber] = useState('+94 77 123 4567');
+  const [shippingAddress, setShippingAddress] = useState('Colombo 3, SL');
+  const [emailAddress, setEmailAddress] = useState('vinodchand@gmail.com');
+  const [contactNumber, setContactNumber] = useState('+94 70 232 2222');
   const [deliveryTracking, setDeliveryTracking] = useState('LK-9292-FDR');
   const [paymentInfo, setPaymentInfo] = useState('Paid');
+
+  // Load real-time order data
+  useEffect(() => {
+    let isMounted = true;
+    const fetchOrder = async () => {
+      setLoading(true);
+      const targetId = selectedOrderId || 'AL11025';
+      try {
+        const res = await adminApi.getOrderById(targetId);
+        if (isMounted && res && res.success && res.order) {
+          const ord = res.order;
+          setOrderData(ord);
+          setOrderStatus(ord.status || 'Processing');
+          setCustomerName(ord.customer?.name || `${ord.customer?.firstName || ''} ${ord.customer?.lastName || ''}`.trim() || 'Vinod Canda');
+          setShippingAddress(`${ord.shippingAddress?.street || ''}, ${ord.shippingAddress?.city || ''}, ${ord.shippingAddress?.country || ''}`.replace(/^, /, '') || 'Colombo 3, SL');
+          setEmailAddress(ord.customer?.email || 'vinodchand@gmail.com');
+          setContactNumber(ord.customer?.phone || '+94 70 232 2222');
+          setDeliveryTracking(ord.deliveryTracking?.trackingId || 'LK-9292-FDR');
+          setDeliveryService(ord.deliveryTracking?.service || 'FDR');
+          setTrackingId(ord.deliveryTracking?.trackingId || 'LK-9292-FDR');
+          setPaymentInfo(ord.payment?.status || 'Paid');
+        } else if (isMounted) {
+          const fallback = orders.find(o => o.id === targetId)?.raw;
+          if (fallback) {
+            setOrderData(fallback);
+            setOrderStatus(fallback.status || 'Processing');
+            setCustomerName(fallback.customer?.name || 'Vinod Canda');
+            setShippingAddress(`${fallback.shippingAddress?.street || ''}, ${fallback.shippingAddress?.city || ''}`);
+            setEmailAddress(fallback.customer?.email || 'vinodchand@gmail.com');
+            setContactNumber(fallback.customer?.phone || '+94 70 232 2222');
+            setDeliveryTracking(fallback.deliveryTracking?.trackingId || 'LK-9292-FDR');
+            setPaymentInfo(fallback.payment?.status || 'Paid');
+          }
+        }
+      } catch (e) {
+        console.warn('Real-time order detail load warning:', e);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    fetchOrder();
+    return () => { isMounted = false; };
+  }, [selectedOrderId, orders]);
 
   const handlePrint = () => {
     window.print();
   };
 
-  const handleStatusConfirm = () => {
+  const handleStatusConfirm = async () => {
     setIsStatusModalOpen(false);
+    const targetId = orderData?.orderNumber || selectedOrderId || 'AL11025';
     if (deliveryStatusChoice === 'Mark as Shipped') {
       setIsDeliveryModalOpen(true);
     } else {
       setOrderStatus('Delivering');
       if (updateOrderStatus) {
-        updateOrderStatus(selectedOrderId || 'AL11025', 'Delivering');
+        await updateOrderStatus(targetId, 'Delivering');
       }
     }
   };
 
-  const handleDeliveryConfirm = () => {
+  const handleDeliveryConfirm = async () => {
     setIsDeliveryModalOpen(false);
     setOrderStatus('Shipped');
     setDeliveryTracking(trackingId);
+    const targetId = orderData?.orderNumber || selectedOrderId || 'AL11025';
     if (updateDeliveryTracking) {
-      updateDeliveryTracking(selectedOrderId || 'AL11025', {
+      await updateDeliveryTracking(targetId, {
         service: deliveryService,
         trackingId,
         status: 'Shipped'
       });
     }
   };
+
+  const handleAtelierStatus = async (newStatus, paymentStatus = null) => {
+    setOrderStatus(newStatus);
+    if (paymentStatus) setPaymentInfo(paymentStatus);
+    const targetId = orderData?.orderNumber || selectedOrderId || 'AL11025';
+    if (updateOrderStatus) {
+      await updateOrderStatus(targetId, newStatus, paymentStatus);
+    }
+  };
+
+  const orderItems = orderData?.items && orderData.items.length > 0 ? orderData.items : [
+    {
+      name: 'Black Satin Lace-up Crop Top',
+      size: 'M',
+      color: 'Black',
+      code: 'ALY-TOP-0001',
+      quantity: 1,
+      price: 6500,
+      image: cropFrontImg
+    },
+    {
+      name: 'Yellow Tie-Up Dress',
+      size: 'M',
+      color: 'Yellow',
+      code: 'AYN-10026/D',
+      quantity: 1,
+      price: 5900,
+      image: yellowDressImg
+    }
+  ];
+
+  const subtotal = orderData?.subtotal || orderItems.reduce((acc, i) => acc + (i.price * i.quantity), 0);
+  const shippingCost = orderData?.shippingCost !== undefined ? orderData.shippingCost : 350;
+  const totalAmount = orderData?.totalAmount || (subtotal + shippingCost);
 
   return (
     <div 
@@ -72,20 +156,24 @@ export const OrderDetailPage = () => {
           <div className="flex flex-col">
             <div className="flex items-center gap-3">
               <h1 className="text-[24px] font-medium text-[#000000] tracking-[-0.05em] leading-none m-0">
-                Order #AL11025
+                Order #{orderData?.orderNumber || selectedOrderId || 'AL11025'}
               </h1>
               <span className={`inline-flex items-center px-3 py-0.5 rounded-full text-[12px] font-normal ${
                 orderStatus === 'Shipped' 
                   ? 'bg-[#E8F8EE] text-[#1E9A4B]' 
                   : orderStatus === 'Processing'
                   ? 'bg-[#E8F8EE] text-[#1E9A4B]'
+                  : orderStatus === 'Completed'
+                  ? 'bg-[#E8F8EE] text-[#1E9A4B]'
+                  : orderStatus === 'Cancelled'
+                  ? 'bg-[#FEECEC] text-[#DC2626]'
                   : 'bg-[#FEF5ED] text-[#D97706]'
               }`}>
                 {orderStatus}
               </span>
             </div>
             <span className="text-[13px] text-[#7F7E83] mt-2 font-normal">
-              Nov 20, 2026 at 4:36PM
+              {orderData?.createdAt ? new Date(orderData.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Nov 20, 2026 at 4:36PM'}
             </span>
           </div>
 
@@ -129,75 +217,48 @@ export const OrderDetailPage = () => {
           {/* SECTION: Order Items */}
           <div className="flex flex-col gap-4">
             <h2 className="text-[20px] font-medium text-[#000000] tracking-[-0.05em] leading-tight m-0">
-              Order Items
+              Order Items ({orderItems.length})
             </h2>
 
             <div className="w-full bg-white rounded-[16px] border border-[#ECECEC] p-5 flex flex-col gap-4">
-              {/* Item 1 */}
-              <div className="flex items-center justify-between py-2 border-b border-[#ECECEC] last:border-b-0">
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-16 bg-neutral-100 rounded-[8px] overflow-hidden shrink-0 border border-neutral-200">
-                    <img 
-                      src={cropFrontImg} 
-                      alt="Black Satin Lace-up Crop Top" 
-                      className="w-full h-full object-cover" 
-                    />
-                  </div>
-                  <div className="flex flex-col">
-                    <h3 className="text-[15px] font-normal text-black m-0 leading-snug">
-                      Black Satin Lace-up Crop Top
-                    </h3>
-                    <span className="text-[12px] text-[#7F7E83] mt-1 font-normal">
-                      Size: M / Color: Black
-                    </span>
-                    <span className="text-[11px] text-[#7F7E83] font-mono mt-0.5">
-                      ALY-TOP-0001-BLK
-                    </span>
-                  </div>
-                </div>
+              {orderItems.map((item, idx) => {
+                const itemImg = item.image 
+                  ? (item.image.startsWith('/uploads') ? `http://localhost:5000${item.image}` : item.image)
+                  : cropFrontImg;
+                return (
+                  <div key={idx} className="flex items-center justify-between py-2 border-b border-[#ECECEC] last:border-b-0">
+                    <div className="flex items-center gap-4">
+                      <div className="w-14 h-16 bg-neutral-100 rounded-[8px] overflow-hidden shrink-0 border border-neutral-200">
+                        <img 
+                          src={itemImg} 
+                          alt={item.name} 
+                          className="w-full h-full object-cover" 
+                        />
+                      </div>
+                      <div className="flex flex-col">
+                        <h3 className="text-[15px] font-normal text-black m-0 leading-snug">
+                          {item.name}
+                        </h3>
+                        <span className="text-[12px] text-[#7F7E83] mt-1 font-normal">
+                          Size: {item.size || 'M'} / Color: {item.color || 'Default'}
+                        </span>
+                        <span className="text-[11px] text-[#7F7E83] font-mono mt-0.5">
+                          {item.code || 'ALY-TOP-0001'}
+                        </span>
+                      </div>
+                    </div>
 
-                <div className="flex items-center gap-8">
-                  <span className="text-[13px] text-[#7F7E83] font-normal">
-                    Qty 1
-                  </span>
-                  <span className="text-[15px] font-medium text-black">
-                    Rs.6500
-                  </span>
-                </div>
-              </div>
-
-              {/* Item 2 */}
-              <div className="flex items-center justify-between py-2">
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-16 bg-neutral-100 rounded-[8px] overflow-hidden shrink-0 border border-neutral-200">
-                    <img 
-                      src={yellowDressImg} 
-                      alt="Yellow Tie-Up Dress" 
-                      className="w-full h-full object-cover" 
-                    />
+                    <div className="flex items-center gap-8">
+                      <span className="text-[13px] text-[#7F7E83] font-normal">
+                        Qty {item.quantity || 1}
+                      </span>
+                      <span className="text-[15px] font-medium text-black">
+                        Rs.{((item.price || 0) * (item.quantity || 1)).toLocaleString()}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex flex-col">
-                    <h3 className="text-[15px] font-normal text-black m-0 leading-snug">
-                      Yellow Tie-Up Dress
-                    </h3>
-                    <span className="text-[12px] text-[#7F7E83] mt-1 font-normal">
-                      Size: M / Color: Yellow
-                    </span>
-                    <span className="text-[11px] text-[#7F7E83] font-mono mt-0.5">
-                      ALY-DRE-0002-YEL
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-8">
-                  <span className="text-[13px] text-[#7F7E83] font-normal">
-                    Qty 1
-                  </span>
-                  <span className="text-[15px] font-medium text-black">
-                    Rs.6500
-                  </span>
-                </div>
-              </div>
+                );
+              })}
             </div>
           </div>
 
@@ -312,11 +373,11 @@ export const OrderDetailPage = () => {
             <div className="w-full bg-white rounded-[16px] border border-[#ECECEC] p-6 flex flex-col gap-3 text-[14px]">
               <div className="flex items-center justify-between text-neutral-600">
                 <span>Subtotal</span>
-                <span className="font-medium text-black">Rs.13,000</span>
+                <span className="font-medium text-black">Rs.{subtotal.toLocaleString()}</span>
               </div>
               <div className="flex items-center justify-between text-neutral-600">
                 <span>Shipping Est</span>
-                <span className="font-medium text-black">Rs.350</span>
+                <span className="font-medium text-black">Rs.{shippingCost.toLocaleString()}</span>
               </div>
               <div className="flex items-center justify-between text-neutral-600">
                 <span>Applied Discount</span>
@@ -326,8 +387,8 @@ export const OrderDetailPage = () => {
               <div className="w-full border-t border-[#ECECEC] my-1" />
 
               <div className="flex items-center justify-between text-[16px] font-medium text-black">
-                <span>Applied Discount</span>
-                <span className="text-[18px] font-semibold text-black">Rs.13,350</span>
+                <span>Total Amount</span>
+                <span className="text-[18px] font-semibold text-black">Rs.{totalAmount.toLocaleString()}</span>
               </div>
             </div>
           </div>
@@ -349,49 +410,55 @@ export const OrderDetailPage = () => {
                 <span className="absolute -left-[31px] top-1 w-3 h-3 rounded-full bg-black ring-4 ring-white" />
                 <div className="flex items-center justify-between">
                   <h4 className="text-[14px] font-medium text-black m-0 leading-tight">Order Placed</h4>
-                  <span className="text-[11px] text-[#7F7E83]">Nov 20, 5:30 PM</span>
+                  <span className="text-[11px] text-[#7F7E83]">Confirmed</span>
                 </div>
-                <p className="text-[12px] text-[#7F7E83] m-0 mt-0.5">Successfully Submitted by customer</p>
+                <p className="text-[12px] text-[#7F7E83] m-0 mt-0.5">Successfully submitted by customer</p>
               </div>
 
               {/* Step 2: Payment Confirmed */}
               <div className="relative">
-                <span className="absolute -left-[31px] top-1 w-3 h-3 rounded-full bg-black ring-4 ring-white" />
+                <span className={`absolute -left-[31px] top-1 w-3 h-3 rounded-full ring-4 ring-white ${paymentInfo === 'Paid' ? 'bg-black' : 'bg-neutral-300'}`} />
                 <div className="flex items-center justify-between">
-                  <h4 className="text-[14px] font-medium text-black m-0 leading-tight">Payment Confirmed</h4>
-                  <span className="text-[11px] text-[#7F7E83]">Nov 20, 5:30 PM</span>
+                  <h4 className="text-[14px] font-medium text-black m-0 leading-tight">Payment Status</h4>
+                  <span className="text-[11px] text-[#7F7E83]">{paymentInfo}</span>
                 </div>
-                <p className="text-[12px] text-[#7F7E83] m-0 mt-0.5">Visa gateway authorisation approved</p>
+                <p className="text-[12px] text-[#7F7E83] m-0 mt-0.5">{paymentInfo === 'Paid' ? 'Payment approved & settled' : 'Cash on delivery / pending'}</p>
               </div>
 
-              {/* Step 3: Processing (Current) */}
+              {/* Step 3: Processing */}
               <div className="relative">
-                <span className="absolute -left-[31px] top-1 w-3 h-3 rounded-full border-2 border-black bg-white ring-4 ring-white" />
+                <span className={`absolute -left-[31px] top-1 w-3 h-3 rounded-full ring-4 ring-white ${
+                  orderStatus === 'Processing' ? 'border-2 border-black bg-white' : orderStatus === 'Shipped' || orderStatus === 'Completed' || orderStatus === 'Delivering' ? 'bg-black' : 'bg-neutral-300'
+                }`} />
                 <div className="flex items-center justify-between">
                   <h4 className="text-[14px] font-medium text-black m-0 leading-tight">Processing</h4>
-                  <span className="text-[11px] text-[#7F7E83]">Current</span>
+                  <span className="text-[11px] text-[#7F7E83]">{orderStatus === 'Processing' ? 'Current' : 'Completed'}</span>
                 </div>
-                <p className="text-[12px] text-[#7F7E83] m-0 mt-0.5">Awaiting quality check and packing</p>
+                <p className="text-[12px] text-[#7F7E83] m-0 mt-0.5">Quality check and luxury packaging</p>
               </div>
 
-              {/* Step 4: Shipped (Upcoming) */}
+              {/* Step 4: Shipped */}
               <div className="relative">
-                <span className="absolute -left-[31px] top-1 w-3 h-3 rounded-full bg-neutral-300 ring-4 ring-white" />
+                <span className={`absolute -left-[31px] top-1 w-3 h-3 rounded-full ring-4 ring-white ${
+                  orderStatus === 'Shipped' || orderStatus === 'Completed' ? 'bg-black' : 'bg-neutral-300'
+                }`} />
                 <div className="flex items-center justify-between">
-                  <h4 className="text-[14px] font-normal text-neutral-400 m-0 leading-tight">Shipped</h4>
-                  <span className="text-[11px] text-[#7F7E83]">Upcoming</span>
+                  <h4 className="text-[14px] font-normal text-neutral-800 m-0 leading-tight">Shipped</h4>
+                  <span className="text-[11px] text-[#7F7E83]">{orderStatus === 'Shipped' ? 'In Transit' : orderStatus === 'Completed' ? 'Delivered' : 'Upcoming'}</span>
                 </div>
-                <p className="text-[12px] text-[#7F7E83] m-0 mt-0.5">Awaiting quality check and packing</p>
+                <p className="text-[12px] text-[#7F7E83] m-0 mt-0.5">Dispatched with {deliveryService || 'FDR'} courier</p>
               </div>
 
-              {/* Step 5: Delivery (Upcoming) */}
+              {/* Step 5: Completed */}
               <div className="relative">
-                <span className="absolute -left-[31px] top-1 w-3 h-3 rounded-full bg-neutral-300 ring-4 ring-white" />
+                <span className={`absolute -left-[31px] top-1 w-3 h-3 rounded-full ring-4 ring-white ${
+                  orderStatus === 'Completed' ? 'bg-black' : 'bg-neutral-300'
+                }`} />
                 <div className="flex items-center justify-between">
-                  <h4 className="text-[14px] font-normal text-neutral-400 m-0 leading-tight">Delivery</h4>
-                  <span className="text-[11px] text-[#7F7E83]">Upcoming</span>
+                  <h4 className="text-[14px] font-normal text-neutral-800 m-0 leading-tight">Completed</h4>
+                  <span className="text-[11px] text-[#7F7E83]">{orderStatus === 'Completed' ? 'Finished' : 'Pending'}</span>
                 </div>
-                <p className="text-[12px] text-[#7F7E83] m-0 mt-0.5">Awaiting quality check and packing</p>
+                <p className="text-[12px] text-[#7F7E83] m-0 mt-0.5">Customer received and signed</p>
               </div>
             </div>
 
@@ -401,7 +468,7 @@ export const OrderDetailPage = () => {
               onClick={() => setIsStatusModalOpen(true)}
               className="w-full h-[48px] rounded-[35px] bg-[#1B1B1B] hover:bg-black active:scale-[0.98] text-white text-[14px] font-medium tracking-[-0.05em] transition-all cursor-pointer mt-2"
             >
-              Update
+              Update Status
             </button>
           </div>
 
@@ -414,20 +481,16 @@ export const OrderDetailPage = () => {
             {/* Refund */}
             <button
               type="button"
-              onClick={() => {
-                setOrderStatus('Refunded');
-              }}
+              onClick={() => handleAtelierStatus('Refunded', 'Refunded')}
               className="w-full h-[48px] rounded-[35px] border border-red-200 text-red-600 bg-white hover:bg-red-50 active:scale-[0.99] text-[14px] font-medium tracking-[-0.05em] transition-all cursor-pointer"
             >
-              Refund
+              Refund Order
             </button>
 
             {/* Cancel Order */}
             <button
               type="button"
-              onClick={() => {
-                setOrderStatus('Cancelled');
-              }}
+              onClick={() => handleAtelierStatus('Cancelled')}
               className="w-full h-[48px] rounded-[35px] bg-[#FEECEC] hover:bg-red-100 text-[#DC2626] active:scale-[0.99] text-[14px] font-medium tracking-[-0.05em] transition-all cursor-pointer"
             >
               Cancel Order
@@ -436,9 +499,7 @@ export const OrderDetailPage = () => {
             {/* Complete Order */}
             <button
               type="button"
-              onClick={() => {
-                setOrderStatus('Completed');
-              }}
+              onClick={() => handleAtelierStatus('Completed', 'Paid')}
               className="w-full h-[48px] rounded-[35px] bg-[#E8F8EE] hover:bg-green-100 text-[#1E9A4B] active:scale-[0.99] text-[14px] font-medium tracking-[-0.05em] transition-all cursor-pointer"
             >
               Complete Order
@@ -468,7 +529,7 @@ export const OrderDetailPage = () => {
               </span>
             </div>
             <p className="text-[13px] text-neutral-400 mt-1 mb-6">
-              Nov 20, 2026 at 4:36PM
+              Order #{orderData?.orderNumber || selectedOrderId || 'AL11025'}
             </p>
 
             <div className="grid grid-cols-2 gap-3 mb-6">
@@ -532,7 +593,7 @@ export const OrderDetailPage = () => {
               </span>
             </div>
             <p className="text-[13px] text-neutral-400 mt-1 mb-6">
-              Nov 20, 2026 at 4:36PM
+              Order #{orderData?.orderNumber || selectedOrderId || 'AL11025'}
             </p>
 
             <div className="grid grid-cols-2 gap-3 mb-6">
@@ -579,4 +640,3 @@ export const OrderDetailPage = () => {
 };
 
 export default OrderDetailPage;
-

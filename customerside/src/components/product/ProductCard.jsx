@@ -4,6 +4,14 @@ import { useCart } from '../../context/CartContext';
 export const ProductCard = ({ product, priority = false }) => {
   const { openProductDetail } = useCart();
 
+  const displayImage = product.images?.[0]
+    ? (typeof product.images[0] === 'string' && product.images[0].startsWith('/uploads')
+        ? `http://localhost:5000${product.images[0]}`
+        : product.images[0])
+    : '';
+
+  const displayPrice = product.formattedPrice || (product.price ? `LKR ${Number(product.price).toLocaleString()}` : 'LKR 3,150');
+
   return (
     <div
       onClick={() => openProductDetail(product)}
@@ -25,7 +33,7 @@ export const ProductCard = ({ product, priority = false }) => {
         }}
       >
         <img
-          src={product.images[0]}
+          src={displayImage}
           alt={product.name}
           className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-103"
           loading={priority ? 'eager' : 'lazy'}
@@ -66,7 +74,7 @@ export const ProductCard = ({ product, priority = false }) => {
               letterSpacing: '-0.02em'
             }}
           >
-            {product.formattedPrice}
+            {displayPrice}
           </span>
         </div>
 

@@ -5,6 +5,7 @@ import {
   Menu, 
   Filter, 
   Edit3, 
+  Trash2,
   ChevronLeft, 
   ChevronRight, 
   ChevronDown 
@@ -18,7 +19,7 @@ import imgSummer from '../assets/hero section bckground image.jpg';
 import imgEssentials from '../assets/b225eb4e59f8ea30bf0f314b7f77e992f1771f5b.png';
 
 export const CollectionsPage = () => {
-  const { navigateTo, collections = [] } = useAdmin();
+  const { navigateTo, collections = [], deleteCollection } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItems, setSelectedItems] = useState([]);
 
@@ -175,14 +176,28 @@ export const CollectionsPage = () => {
 
                     {/* Action */}
                     <td className="py-4 px-6 text-center">
-                      <button
-                        type="button"
-                        onClick={() => navigateTo('add-collection')}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent mx-auto"
-                        title="Edit Collection"
-                      >
-                        <Edit3 className="w-4 h-4 stroke-[1.8]" />
-                      </button>
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => navigateTo('add-collection')}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent"
+                          title="Edit Collection"
+                        >
+                          <Edit3 className="w-4 h-4 stroke-[1.8]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (window.confirm(`Delete collection "${col.name}"?`)) {
+                              await deleteCollection(col.id);
+                            }
+                          }}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer border-none bg-transparent"
+                          title="Delete Collection"
+                        >
+                          <Trash2 className="w-4 h-4 stroke-[1.8]" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

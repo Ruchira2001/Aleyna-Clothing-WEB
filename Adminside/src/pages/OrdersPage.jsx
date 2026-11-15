@@ -12,9 +12,14 @@ import {
 import { useAdmin } from '../context/AdminContext';
 
 export const OrdersPage = () => {
-  const { navigateTo, orders = [] } = useAdmin();
+  const { navigateTo, orders = [], dashboardStats } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+
+  const totalOrdersCount = orders.length;
+  const processingCount = orders.filter(o => o.status === 'Processing' || o.status === 'Pending').length;
+  const shippedCount = orders.filter(o => o.status === 'Shipped').length;
+  const revenueDisplay = dashboardStats?.totalRevenue || 'Rs 86,200';
 
   const filteredOrders = orders.filter((o) =>
     o.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -84,7 +89,7 @@ export const OrdersPage = () => {
             <span className="text-[12px] font-normal text-[#000000]">All time</span>
           </div>
           <div className="text-[28px] font-medium text-[#000000] tracking-tight mt-3">
-            12
+            {totalOrdersCount}
           </div>
         </div>
 
@@ -95,7 +100,7 @@ export const OrdersPage = () => {
             <span className="text-[12px] font-normal text-[#000000]">Active</span>
           </div>
           <div className="text-[28px] font-medium text-[#000000] tracking-tight mt-3">
-            6
+            {processingCount}
           </div>
         </div>
 
@@ -106,7 +111,7 @@ export const OrdersPage = () => {
             <span className="text-[12px] font-normal text-[#000000]">pending</span>
           </div>
           <div className="text-[28px] font-medium text-[#000000] tracking-tight mt-3">
-            2
+            {shippedCount}
           </div>
         </div>
 
@@ -117,7 +122,7 @@ export const OrdersPage = () => {
             <span className="text-[12px] font-normal text-[#000000]">Paid Orders</span>
           </div>
           <div className="text-[28px] font-medium text-[#000000] tracking-tight mt-3">
-            Rs 86,200
+            {revenueDisplay}
           </div>
         </div>
       </div>
@@ -206,7 +211,7 @@ export const OrdersPage = () => {
                   <td className="py-4 px-6 text-center">
                     <button
                       type="button"
-                      onClick={() => navigateTo('order-detail')}
+                      onClick={() => navigateTo('order-detail', order.id)}
                       className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent mx-auto"
                       title="View Order Details"
                     >

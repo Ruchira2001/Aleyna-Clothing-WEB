@@ -8,10 +8,10 @@ export const ProductsPage = () => {
   const allProducts = productsList && productsList.length > 0 ? productsList : products;
 
   // If a specific category is chosen from navigation/drawer/footer, filter accordingly.
-  // Otherwise default to the bestsellers matching the exact Figma design.
-  let displayProducts = allProducts.filter((p) => p.isBestseller);
-
-  if (activeCategory && activeCategory !== 'All' && activeCategory !== 'Bestsellers') {
+  let displayProducts = allProducts;
+  if (activeCategory === 'Bestsellers') {
+    displayProducts = allProducts.filter((p) => p.isBestseller);
+  } else if (activeCategory && activeCategory !== 'All') {
     const categoryMatches = allProducts.filter((p) => (p.category || '').toUpperCase() === activeCategory.toUpperCase());
     if (categoryMatches.length > 0) {
       displayProducts = categoryMatches;

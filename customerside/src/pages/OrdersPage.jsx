@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Eye } from 'lucide-react';
 import { AccountSidebar } from '../components/account/AccountSidebar';
 import { products } from '../data/products';
 import { useCart } from '../context/CartContext';
 import { customerApi } from '../services/api';
+import { getSocket } from '../services/socket';
 
 const inter = "'Inter', sans-serif";
 
@@ -196,19 +197,28 @@ export const OrdersPage = () => {
     },
   ];
 
-  useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        const res = await customerApi.getMyOrders(currentUser?.email || 'vinodchand@gmail.com');
-        if (res && res.success && res.orders && res.orders.length > 0) {
-          setLiveOrders(res.orders.map((o) => ({
+  const selectedOrderRef = useRef(selectedOrder);
+  selectedOrderRef.current = selectedOrder;
+
+  const fetchOrders = useCallback(async () => {
+    try {
+      const res = await customerApi.getMyOrders(currentUser?.email || 'vinodchand@gmail.com');
+      if (res && res.success && res.orders && res.orders.length > 0) {
+        const mapped = res.orders.map((o) => {
+          const resolveImg = (img) => {
+            if (!img) return products[0].images[0];
+            if (typeof img === 'string' && img.startsWith('/uploads')) return `http://localhost:5000${img}`;
+            return img;
+          };
+
+          return {
             id: o.orderNumber,
             date: new Date(o.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
             itemsCount: o.items ? o.items.reduce((s, i) => s + i.quantity, 0) : 1,
             totalAmount: `LKR ${o.totalAmount.toLocaleString('en-US')}`,
             status: o.status || 'Processing',
             statusColor: o.status === 'Completed' ? '#27AE60' : o.status === 'Shipped' ? '#1E9A4B' : o.status === 'Delivering' ? '#1E6091' : '#96482A',
-            images: o.items && o.items.length ? o.items.map((i) => i.image).filter(Boolean) : [products[0].images[0]],
+            images: o.items && o.items.length ? o.items.map((i) => resolveImg(i.image)).filter(Boolean) : [products[0].images[0]],
             items: o.items ? o.items.map((i) => ({
               name: i.name,
               size: i.size || 'M',
@@ -216,16 +226,44 @@ export const OrdersPage = () => {
               productId: i.code || 'AL11025',
               qty: i.quantity || 1,
               price: `LKR ${i.price.toLocaleString('en-US')}`,
-              image: i.image || products[0].images[0]
-            })) : []
-          })));
+              image: resolveImg(i.image)
+            })) : [],
+            raw: o
+          };
+        });
+
+        setLiveOrders(mapped);
+
+        // If currently inspecting an order, keep its details in sync in real time
+        if (selectedOrderRef.current) {
+          const freshCurrent = mapped.find(o => o.id === selectedOrderRef.current.id);
+          if (freshCurrent) {
+            setSelectedOrder(freshCurrent);
+          }
         }
-      } catch (e) {
-        console.warn('Real-time my orders fetch warning:', e);
       }
-    };
-    fetchOrders();
+    } catch (e) {
+      console.warn('Real-time my orders fetch warning:', e);
+    }
   }, [currentUser]);
+
+  useEffect(() => {
+    fetchOrders();
+
+    const socket = getSocket();
+    const handleOrders = () => {
+      console.log('⚡ [Customer Real-Time] orders:changed event received');
+      fetchOrders();
+    };
+
+    socket.on('orders:changed', handleOrders);
+    const interval = setInterval(fetchOrders, 5000);
+
+    return () => {
+      socket.off('orders:changed', handleOrders);
+      clearInterval(interval);
+    };
+  }, [fetchOrders]);
 
   const ordersToDisplay = liveOrders.length > 0 ? liveOrders : sampleOrders;
 

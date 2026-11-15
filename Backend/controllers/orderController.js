@@ -80,6 +80,13 @@ exports.createOrder = async (req, res, next) => {
       notes: notes || ''
     });
 
+    // Real-Time Socket Broadcast
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('orders:changed', { action: 'created', order: newOrder });
+      io.emit('dashboard:changed', { action: 'order_created' });
+    }
+
     res.status(201).json({
       success: true,
       message: 'Order placed successfully',
@@ -245,6 +252,13 @@ exports.updateOrderStatus = async (req, res, next) => {
 
     await order.save();
 
+    // Real-Time Socket Broadcast
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('orders:changed', { action: 'status_updated', order });
+      io.emit('dashboard:changed', { action: 'order_status_updated' });
+    }
+
     res.status(200).json({
       success: true,
       message: 'Order status updated successfully',
@@ -281,6 +295,13 @@ exports.updateDeliveryTracking = async (req, res, next) => {
     }
 
     await order.save();
+
+    // Real-Time Socket Broadcast
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('orders:changed', { action: 'tracking_updated', order });
+      io.emit('dashboard:changed', { action: 'tracking_updated' });
+    }
 
     res.status(200).json({
       success: true,

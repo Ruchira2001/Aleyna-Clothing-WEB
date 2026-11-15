@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { adminApi } from '../services/api';
+import { getSocket } from '../services/socket';
 
 // Fallback image assets for mock/offline display
 import cropFrontImg from '../assets/black-satin-crop-front.png';
@@ -108,7 +109,7 @@ export const AdminProvider = ({ children }) => {
           status: p.status || 'Active',
           price: p.formattedPrice || `Rs.${p.price}`,
           inventory: `${p.inventory || 12} Left`,
-          image: p.images?.[0] || cropFrontImg,
+          image: p.images?.[0] ? (p.images[0].startsWith('/uploads') ? `http://localhost:5000${p.images[0]}` : p.images[0]) : cropFrontImg,
           raw: p
         })));
       }
@@ -119,8 +120,8 @@ export const AdminProvider = ({ children }) => {
           name: c.name,
           description: c.description,
           status: c.status || 'Active',
-          inventory: `${c.productCount || 12} Products`,
-          image: c.image || imgTops,
+          inventory: `${c.productCount || 0} Products`,
+          image: c.image ? (c.image.startsWith('/uploads') ? `http://localhost:5000${c.image}` : c.image) : imgTops,
           raw: c
         })));
       }
@@ -131,8 +132,8 @@ export const AdminProvider = ({ children }) => {
           name: col.name,
           description: col.description,
           status: col.status || 'Active',
-          inventory: `${col.productCount || 28} Products`,
-          image: col.image || imgNewArrivals,
+          inventory: `${col.productCount || 0} Products`,
+          image: col.image ? (col.image.startsWith('/uploads') ? `http://localhost:5000${col.image}` : col.image) : imgNewArrivals,
           raw: col
         })));
       }
@@ -155,6 +156,49 @@ export const AdminProvider = ({ children }) => {
 
   useEffect(() => {
     refreshData();
+
+    // Socket.io Real-Time Synchronization
+    const socket = getSocket();
+    const handleOrders = () => {
+      console.log('⚡ [Admin Real-Time] orders:changed event received');
+      refreshData();
+    };
+    const handleProducts = () => {
+      console.log('⚡ [Admin Real-Time] products:changed event received');
+      refreshData();
+    };
+    const handleCategories = () => {
+      console.log('⚡ [Admin Real-Time] categories:changed event received');
+      refreshData();
+    };
+    const handleCollections = () => {
+      console.log('⚡ [Admin Real-Time] collections:changed event received');
+      refreshData();
+    };
+    const handleDashboard = () => {
+      console.log('⚡ [Admin Real-Time] dashboard:changed event received');
+      refreshData();
+    };
+
+    socket.on('orders:changed', handleOrders);
+    socket.on('products:changed', handleProducts);
+    socket.on('categories:changed', handleCategories);
+    socket.on('collections:changed', handleCollections);
+    socket.on('dashboard:changed', handleDashboard);
+
+    // Fallback polling interval every 5 seconds
+    const interval = setInterval(() => {
+      refreshData();
+    }, 5000);
+
+    return () => {
+      socket.off('orders:changed', handleOrders);
+      socket.off('products:changed', handleProducts);
+      socket.off('categories:changed', handleCategories);
+      socket.off('collections:changed', handleCollections);
+      socket.off('dashboard:changed', handleDashboard);
+      clearInterval(interval);
+    };
   }, [refreshData]);
 
   useEffect(() => {
@@ -287,6 +331,16 @@ export const AdminProvider = ({ children }) => {
     return newC;
   };
 
+  const deleteCategory = async (id) => {
+    try {
+      await adminApi.deleteCategory(id);
+      await refreshData();
+    } catch (e) {
+      console.warn('Delete category backend warning:', e);
+    }
+    setCategories(prev => prev.filter(c => c.id !== id));
+  };
+
   const addCollection = async (collectionData) => {
     try {
       const res = await adminApi.createCollection(collectionData);
@@ -308,6 +362,16 @@ export const AdminProvider = ({ children }) => {
     };
     setCollections(prev => [newCol, ...prev]);
     return newCol;
+  };
+
+  const deleteCollection = async (id) => {
+    try {
+      await adminApi.deleteCollection(id);
+      await refreshData();
+    } catch (e) {
+      console.warn('Delete collection backend warning:', e);
+    }
+    setCollections(prev => prev.filter(c => c.id !== id));
   };
 
   const updateOrderStatus = async (id, status, paymentStatus) => {
@@ -367,7 +431,9 @@ export const AdminProvider = ({ children }) => {
         deleteProduct,
         bulkDeleteProducts,
         addCategory,
+        deleteCategory,
         addCollection,
+        deleteCollection,
         updateOrderStatus,
         updateDeliveryTracking,
         updateReturnStatus,

@@ -51,9 +51,15 @@ export const ProductDetailView = () => {
     addToCart(product, selectedSize, selectedColor, quantity);
   };
 
-  const primaryImage = product.images?.[activeImageIndex] || product.images?.[0];
-  const sideImage1 = product.images?.[1] || product.images?.[0];
-  const sideImage2 = product.images?.[2] || product.images?.[0];
+  const resolveImg = (img) => {
+    if (!img) return products[0].images[0];
+    if (typeof img === 'string' && img.startsWith('/uploads')) return `http://localhost:5000${img}`;
+    return img;
+  };
+
+  const primaryImage = resolveImg(product.images?.[activeImageIndex] || product.images?.[0]);
+  const sideImage1 = resolveImg(product.images?.[1] || product.images?.[0]);
+  const sideImage2 = resolveImg(product.images?.[2] || product.images?.[0]);
 
   return (
     <div className="w-full bg-white min-h-screen pt-[120px] pb-24">
