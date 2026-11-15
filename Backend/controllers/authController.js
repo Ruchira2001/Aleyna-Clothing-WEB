@@ -27,13 +27,13 @@ exports.register = async (req, res, next) => {
       lastName,
       email: email.toLowerCase(),
       password,
-      phone: phone || '+94 70 232 2222',
+      phone: phone || '',
       role: 'customer',
       address: {
-        country: country || 'Sri Lanka',
-        city: city || 'Piliyandala',
-        street: street || 'Piliyandala, 14 kanuwe',
-        postalCode: postalCode || '12000'
+        country: country || '',
+        city: city || '',
+        street: street || '',
+        postalCode: postalCode || ''
       }
     });
 
@@ -205,7 +205,7 @@ exports.updateProfile = async (req, res, next) => {
 
     const currentAddr = user.address || {};
     user.address = {
-      country: country !== undefined ? country : (currentAddr.country || 'Sri Lanka'),
+      country: country !== undefined ? country : (currentAddr.country || ''),
       city: city !== undefined ? city : (currentAddr.city || ''),
       street: street !== undefined ? street : (currentAddr.street || ''),
       postalCode: postalCode !== undefined ? postalCode : (currentAddr.postalCode || ''),

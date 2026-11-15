@@ -16,19 +16,27 @@ export const RegisterPage = () => {
     e.preventDefault();
     try {
       const res = await customerApi.register({
-        firstName: firstName || 'Vinod',
-        lastName: lastName || 'Canda',
-        email: email || 'vinodchand@gmail.com',
-        password: password || 'customerpassword123',
-        phone: '+94 70 232 2222',
-        country: 'Sri Lanka',
-        city: 'Piliyandala',
-        street: 'Piliyandala, 14 kanuwe',
-        postalCode: '12000'
+        firstName,
+        lastName,
+        email,
+        password,
+        phone: '',
+        country: '',
+        city: '',
+        street: '',
+        postalCode: ''
       });
       if (res && res.success && res.user) {
         if (res.token) localStorage.setItem('aleyna_customer_token', res.token);
-        setCurrentUser(res.user);
+        const registeredUser = {
+          ...res.user,
+          phone: res.user.phone || '',
+          country: res.user.address?.country || '',
+          city: res.user.address?.city || '',
+          street: res.user.address?.street || '',
+          postalCode: res.user.address?.postalCode || ''
+        };
+        setCurrentUser(registeredUser);
         navigateTo('account');
         return;
       }
@@ -36,14 +44,14 @@ export const RegisterPage = () => {
       console.warn('Real-time register warning:', err);
     }
     setCurrentUser({
-      firstName: firstName || 'Vinod',
-      lastName: lastName || 'Canda',
-      email: email || 'vinodchand@gmail.com',
-      phone: '+94 70 232 2222',
-      country: 'Sri Lanka',
-      city: 'Piliyandala',
-      street: 'Piliyandala, 14 kanuwe',
-      postalCode: '12000',
+      firstName,
+      lastName,
+      email,
+      phone: '',
+      country: '',
+      city: '',
+      street: '',
+      postalCode: '',
     });
     navigateTo('account');
   };

@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const addressSchema = new mongoose.Schema({
-  country: { type: String, default: 'Sri Lanka' },
+  country: { type: String, default: '' },
   city: { type: String, default: '' },
   street: { type: String, default: '' },
   postalCode: { type: String, default: '' },
@@ -37,7 +37,7 @@ const userSchema = new mongoose.Schema({
   },
   phone: {
     type: String,
-    default: '+94 70 232 2222',
+    default: '',
     trim: true
   },
   role: {
@@ -48,10 +48,10 @@ const userSchema = new mongoose.Schema({
   address: {
     type: addressSchema,
     default: () => ({
-      country: 'Sri Lanka',
-      city: 'Piliyandala',
-      street: 'Piliyandala, 14 kanuwe',
-      postalCode: '12000',
+      country: '',
+      city: '',
+      street: '',
+      postalCode: '',
       isDefault: true
     })
   },

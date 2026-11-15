@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Pencil } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { AccountSidebar } from '../components/account/AccountSidebar';
@@ -17,30 +17,51 @@ export const AccountPage = () => {
 
   const user = currentUser;
 
-  const [contactEdit, setContactEdit] = useState(false);
-  const [addressEdit, setAddressEdit] = useState(false);
+  // Determine if fields are empty so user can fill them immediately
+  const isContactEmpty = !user.phone;
+  const isAddressEmpty = !(user.street || user.address?.street) || !(user.city || user.address?.city);
+
+  const [contactEdit, setContactEdit] = useState(isContactEmpty);
+  const [addressEdit, setAddressEdit] = useState(isAddressEmpty);
 
   const [formData, setFormData] = useState({
-    firstName: user.firstName || 'Vinod',
-    lastName: user.lastName || 'Canda',
-    email: user.email || 'vinodchand@gmail.com',
-    phone: user.phone || '+94 70 232 2222',
-    country: user.country || 'Sri Lanka',
-    city: user.city || 'Piliyandala',
-    street: user.street || 'Piliyandala, 14 kanuwe',
-    postalCode: user.postalCode || '12000',
+    firstName: user.firstName || '',
+    lastName: user.lastName || '',
+    email: user.email || '',
+    phone: user.phone || '',
+    country: user.country || user.address?.country || '',
+    city: user.city || user.address?.city || '',
+    street: user.street || user.address?.street || '',
+    postalCode: user.postalCode || user.address?.postalCode || '',
   });
+
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        email: user.email || '',
+        phone: user.phone || '',
+        country: user.country || user.address?.country || '',
+        city: user.city || user.address?.city || '',
+        street: user.street || user.address?.street || '',
+        postalCode: user.postalCode || user.address?.postalCode || '',
+      });
+      if (!user.phone) setContactEdit(true);
+      if (!(user.street || user.address?.street)) setAddressEdit(true);
+    }
+  }, [user]);
 
   const handleDiscard = () => {
     setFormData({
-      firstName: user.firstName || 'Vinod',
-      lastName: user.lastName || 'Canda',
-      email: user.email || 'vinodchand@gmail.com',
-      phone: user.phone || '+94 70 232 2222',
-      country: user.country || 'Sri Lanka',
-      city: user.city || 'Piliyandala',
-      street: user.street || 'Piliyandala, 14 kanuwe',
-      postalCode: user.postalCode || '12000',
+      firstName: user.firstName || '',
+      lastName: user.lastName || '',
+      email: user.email || '',
+      phone: user.phone || '',
+      country: user.country || user.address?.country || '',
+      city: user.city || user.address?.city || '',
+      street: user.street || user.address?.street || '',
+      postalCode: user.postalCode || user.address?.postalCode || '',
     });
     setContactEdit(false);
     setAddressEdit(false);
@@ -124,6 +145,7 @@ export const AccountPage = () => {
                     <div className="flex items-center justify-between" style={{ width: '1048px' }}>
                       <input
                         type="text"
+                        placeholder="First name"
                         disabled={!contactEdit}
                         value={formData.firstName}
                         onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
@@ -144,6 +166,7 @@ export const AccountPage = () => {
                       />
                       <input
                         type="text"
+                        placeholder="Last name"
                         disabled={!contactEdit}
                         value={formData.lastName}
                         onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
@@ -168,6 +191,7 @@ export const AccountPage = () => {
                     <div className="flex items-center justify-between" style={{ width: '1048px' }}>
                       <input
                         type="email"
+                        placeholder="E-mail"
                         disabled={!contactEdit}
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -188,6 +212,7 @@ export const AccountPage = () => {
                       />
                       <input
                         type="text"
+                        placeholder="Phone"
                         disabled={!contactEdit}
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -251,6 +276,7 @@ export const AccountPage = () => {
                     <div className="flex items-center justify-between" style={{ width: '1048px' }}>
                       <input
                         type="text"
+                        placeholder="Country"
                         disabled={!addressEdit}
                         value={formData.country}
                         onChange={(e) => setFormData({ ...formData, country: e.target.value })}
@@ -271,6 +297,7 @@ export const AccountPage = () => {
                       />
                       <input
                         type="text"
+                        placeholder="City"
                         disabled={!addressEdit}
                         value={formData.city}
                         onChange={(e) => setFormData({ ...formData, city: e.target.value })}
@@ -295,6 +322,7 @@ export const AccountPage = () => {
                     <div className="flex items-center justify-between" style={{ width: '1048px' }}>
                       <input
                         type="text"
+                        placeholder="Street adress"
                         disabled={!addressEdit}
                         value={formData.street}
                         onChange={(e) => setFormData({ ...formData, street: e.target.value })}
@@ -315,6 +343,7 @@ export const AccountPage = () => {
                       />
                       <input
                         type="text"
+                        placeholder="Postal Code"
                         disabled={!addressEdit}
                         value={formData.postalCode}
                         onChange={(e) => setFormData({ ...formData, postalCode: e.target.value })}
