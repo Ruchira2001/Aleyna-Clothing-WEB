@@ -207,11 +207,14 @@ export const AdminProvider = ({ children }) => {
   };
 
   const navigateTo = (view, extraId = null) => {
-    if (extraId) {
-      if (view === 'order-detail') setSelectedOrderId(extraId);
-      if (view === 'return-detail') setSelectedReturnId(extraId);
+    let targetView = view;
+    if (view === 'returns' || view === 'return-detail') {
+      targetView = 'orders';
     }
-    setCurrentView(view);
+    if (extraId) {
+      if (targetView === 'order-detail') setSelectedOrderId(extraId);
+    }
+    setCurrentView(targetView);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

@@ -15,9 +15,6 @@ export const AdminSidebar = () => {
   const [catalogOpen, setCatalogOpen] = useState(
     currentView === 'products' || currentView === 'categories' || currentView === 'collections' || currentView === 'add-product' || currentView === 'add-category' || currentView === 'add-collection'
   );
-  const [ordersOpen, setOrdersOpen] = useState(
-    currentView === 'orders' || currentView === 'order-detail' || currentView === 'returns'
-  );
 
   return (
     <aside 
@@ -136,59 +133,19 @@ export const AdminSidebar = () => {
             )}
           </div>
 
-          {/* Orders Accordion Card (matching Screenshot 1) */}
-          <div className={`w-[250px] rounded-[10px] p-1 border transition-colors ${
-            ordersOpen || currentView === 'orders' || currentView === 'order-detail' || currentView === 'returns'
-              ? 'bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)] border-[#EFEFEF]'
-              : 'bg-transparent border-transparent'
-          }`}>
-            <button
-              type="button"
-              onClick={() => {
-                setOrdersOpen(!ordersOpen);
-                navigateTo('orders');
-              }}
-              className="w-full h-[32px] px-2 rounded-[6px] flex items-center justify-between text-[12px] font-medium tracking-[-0.05em] text-[#0F0F0F] cursor-pointer border-none bg-transparent"
-            >
-              <div className="flex items-center gap-2">
-                <ShoppingBag className="w-4 h-4 text-[#0F0F0F]" />
-                <span>Orders</span>
-              </div>
-              {ordersOpen ? (
-                <ChevronUp className="w-4 h-4 text-[#7F7E83]" />
-              ) : (
-                <ChevronDown className="w-4 h-4 text-[#7F7E83]" />
-              )}
-            </button>
-
-            {ordersOpen && (
-              <div className="flex flex-col gap-0.5 mt-0.5 pl-6 pr-1 pb-1">
-                <button
-                  type="button"
-                  onClick={() => navigateTo('orders')}
-                  className={`w-full h-[28px] px-2 rounded-[6px] flex items-center text-[12px] font-medium tracking-[-0.05em] transition-colors cursor-pointer border-none text-left ${
-                    currentView === 'orders' || currentView === 'order-detail'
-                      ? 'bg-[#F6F6F6] text-[#0F0F0F] font-semibold'
-                      : 'text-[#7F7E83] hover:text-[#0F0F0F] hover:bg-[#FAFAFA]'
-                  }`}
-                >
-                  Orders
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigateTo('returns')}
-                  className={`w-full h-[28px] px-2 rounded-[6px] flex items-center text-[12px] font-medium tracking-[-0.05em] transition-colors cursor-pointer border-none text-left ${
-                    currentView === 'returns'
-                      ? 'bg-[#F6F6F6] text-[#0F0F0F] font-semibold'
-                      : 'text-[#7F7E83] hover:text-[#0F0F0F] hover:bg-[#FAFAFA]'
-                  }`}
-                >
-                  Returns
-                </button>
-              </div>
-            )}
-          </div>
+          {/* Orders Button */}
+          <button
+            type="button"
+            onClick={() => navigateTo('orders')}
+            className={`w-[250px] h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[12px] font-medium tracking-[-0.05em] transition-colors cursor-pointer border-none text-left ${
+              currentView === 'orders' || currentView === 'order-detail'
+                ? 'bg-white text-[#0F0F0F] shadow-[0_1px_2px_rgba(0,0,0,0.03)]'
+                : 'bg-transparent text-[#7F7E83] hover:text-[#0F0F0F] hover:bg-neutral-200/50'
+            }`}
+          >
+            <ShoppingBag className={`w-4 h-4 shrink-0 ${currentView === 'orders' || currentView === 'order-detail' ? 'text-[#0F0F0F]' : 'text-[#7F7E83]'}`} strokeWidth={1.8} />
+            <span className={currentView === 'orders' || currentView === 'order-detail' ? 'text-[#0F0F0F]' : 'text-[#7F7E83]'}>Orders</span>
+          </button>
         </nav>
       </div>
 
