@@ -1,0 +1,294 @@
+const Order = require('../models/Order');
+
+// @desc    Create new order (from customer checkout)
+// @route   POST /api/orders
+// @access  Public (supports logged-in or guest checkout)
+exports.createOrder = async (req, res, next) => {
+  try {
+    const {
+      form,
+      items,
+      subtotal,
+      shippingMethod,
+      shippingCost,
+      totalAmount,
+      paymentMethod,
+      paymentForm,
+      notes
+    } = req.body;
+
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No order items provided'
+      });
+    }
+
+    const orderNumber = `AL${Math.floor(10000 + Math.random() * 90000)}`;
+
+    const formattedItems = items.map(item => ({
+      product: item.id && item.id.match(/^[0-9a-fA-F]{24}$/) ? item.id : undefined,
+      name: item.name,
+      code: item.code || '',
+      size: item.size || 'M',
+      color: item.color || 'Default',
+      quantity: item.quantity || 1,
+      price: item.price || 0,
+      image: item.image || ''
+    }));
+
+    const calculatedSubtotal = subtotal !== undefined
+      ? subtotal
+      : formattedItems.reduce((acc, i) => acc + (i.price * i.quantity), 0);
+
+    const calculatedTotal = totalAmount !== undefined
+      ? totalAmount
+      : calculatedSubtotal + (shippingCost || 0);
+
+    const newOrder = await Order.create({
+      orderNumber,
+      user: req.user ? req.user.id : undefined,
+      customer: {
+        firstName: form?.firstName || 'Vinod',
+        lastName: form?.lastName || 'Canda',
+        name: `${form?.firstName || 'Vinod'} ${form?.lastName || 'Canda'}`.trim(),
+        email: form?.email || 'vinodchand@gmail.com',
+        phone: form?.phone || '+94 70 232 2222'
+      },
+      shippingAddress: {
+        country: form?.country || 'Sri Lanka',
+        city: form?.city || 'Colombo',
+        street: form?.street || 'Colombo 3, SL',
+        postalCode: form?.postalCode || '12000'
+      },
+      shippingMethod: shippingMethod || 'standard',
+      shippingCost: shippingCost || 0,
+      items: formattedItems,
+      subtotal: calculatedSubtotal,
+      totalAmount: calculatedTotal,
+      payment: {
+        method: paymentMethod || 'credit',
+        status: paymentMethod === 'cod' ? 'Unpaid' : 'Paid',
+        nameOnCard: paymentForm?.nameOnCard || '',
+        cardNumber: paymentForm?.cardNumber ? `**** **** **** ${paymentForm.cardNumber.slice(-4)}` : ''
+      },
+      status: 'Processing',
+      deliveryTracking: {
+        service: 'FDR',
+        trackingId: `LK-${Math.floor(1000 + Math.random() * 9000)}-FDR`
+      },
+      notes: notes || ''
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Order placed successfully',
+      order: newOrder
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get all orders (Admin with filters, search, pagination)
+// @route   GET /api/orders
+// @access  Private/Admin
+exports.getAllOrders = async (req, res, next) => {
+  try {
+    const { search, status, payment, page = 1, limit = 20 } = req.query;
+    const query = {};
+
+    if (status && status !== 'All') {
+      query.status = status;
+    }
+
+    if (payment && payment !== 'All') {
+      query['payment.status'] = payment;
+    }
+
+    if (search) {
+      query.$or = [
+        { orderNumber: { $regex: search, $options: 'i' } },
+        { 'customer.name': { $regex: search, $options: 'i' } },
+        { 'customer.email': { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    const pageNum = parseInt(page, 10);
+    const limitNum = parseInt(limit, 10);
+    const skip = (pageNum - 1) * limitNum;
+
+    const total = await Order.countDocuments(query);
+    const orders = await Order.find(query)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limitNum);
+
+    // Format for frontend Admin OrdersPage view
+    const formattedOrders = orders.map(o => ({
+      id: o.orderNumber,
+      customer: o.customer.name,
+      date: new Date(o.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      items: `${o.itemsCount} Items`,
+      total: `Rs.${o.totalAmount.toLocaleString('en-US')}`,
+      payment: o.payment.status,
+      status: o.status,
+      raw: o
+    }));
+
+    res.status(200).json({
+      success: true,
+      count: orders.length,
+      total,
+      totalPages: Math.ceil(total / limitNum),
+      currentPage: pageNum,
+      orders: formattedOrders
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get customer's orders
+// @route   GET /api/orders/my-orders
+// @access  Private (or matches email)
+exports.getMyOrders = async (req, res, next) => {
+  try {
+    const query = {};
+    if (req.user) {
+      query.$or = [
+        { user: req.user.id },
+        { 'customer.email': req.user.email }
+      ];
+    } else if (req.query.email) {
+      query['customer.email'] = req.query.email;
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: 'User authentication or email query required'
+      });
+    }
+
+    const orders = await Order.find(query).sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: orders.length,
+      orders
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get single order details by ID or orderNumber
+// @route   GET /api/orders/:id
+// @access  Public (or protected)
+exports.getOrderById = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    let order;
+
+    if (id.match(/^[0-9a-fA-F]{24}$/)) {
+      order = await Order.findById(id);
+    }
+
+    if (!order) {
+      order = await Order.findOne({ orderNumber: id });
+    }
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Order not found'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      order
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update order status
+// @route   PUT /api/orders/:id/status
+// @access  Private/Admin
+exports.updateOrderStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { status, paymentStatus } = req.body;
+
+    let order = await Order.findOne({ $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { orderNumber: id }] });
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Order not found'
+      });
+    }
+
+    if (status) {
+      order.status = status;
+      if (status === 'Shipped' && !order.deliveryTracking.shippedAt) {
+        order.deliveryTracking.shippedAt = new Date();
+      }
+      if (status === 'Completed' && !order.deliveryTracking.deliveredAt) {
+        order.deliveryTracking.deliveredAt = new Date();
+      }
+    }
+
+    if (paymentStatus) {
+      order.payment.status = paymentStatus;
+    }
+
+    await order.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Order status updated successfully',
+      order
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update delivery and tracking details
+// @route   PUT /api/orders/:id/tracking
+// @access  Private/Admin
+exports.updateDeliveryTracking = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { service, trackingId, status } = req.body;
+
+    let order = await Order.findOne({ $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { orderNumber: id }] });
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Order not found'
+      });
+    }
+
+    if (service) order.deliveryTracking.service = service;
+    if (trackingId) order.deliveryTracking.trackingId = trackingId;
+    if (status) {
+      order.status = status;
+      if (status === 'Shipped') {
+        order.deliveryTracking.shippedAt = new Date();
+      }
+    }
+
+    await order.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Delivery tracking updated successfully',
+      order
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

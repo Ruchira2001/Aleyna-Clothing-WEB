@@ -1,0 +1,38 @@
+{
+  "name": "aleyna-backend",
+  "version": "1.0.0",
+  "description": "Backend API for Aleyna Clothing Website (Customer & Admin)",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "seed": "node seed/seeder.js",
+    "seed:destroy": "node seed/seeder.js -d"
+  },
+  "keywords": [
+    "express",
+    "mongodb",
+    "mongoose",
+    "aleyna",
+    "clothing",
+    "ecommerce",
+    "api"
+  ],
+  "author": "Ruchira2001",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^17.3.1",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.12.1",
+    "morgan": "^1.10.1",
+    "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}
+
