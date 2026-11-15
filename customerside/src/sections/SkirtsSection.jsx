@@ -4,9 +4,10 @@ import ProductCard from '../components/product/ProductCard';
 import { useCart } from '../context/CartContext';
 
 export const SkirtsSection = () => {
-  const { navigateTo } = useCart();
+  const { navigateTo, productsList } = useCart();
   const [startIndex, setStartIndex] = useState(0);
-  const skirts = products.filter((p) => p.category === 'SKIRTS');
+  const allProducts = productsList && productsList.length > 0 ? productsList : products;
+  const skirts = allProducts.filter((p) => (p.category || '').toUpperCase() === 'SKIRTS');
   const visibleSkirts = skirts.slice(startIndex, startIndex + 4);
 
   return (

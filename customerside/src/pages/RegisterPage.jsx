@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useCart } from '../context/CartContext';
 import { AccountSidebar } from '../components/account/AccountSidebar';
+import { customerApi } from '../services/api';
 
 const inter = "'Inter', sans-serif";
 
@@ -11,8 +12,29 @@ export const RegisterPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const handleRegister = (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
+    try {
+      const res = await customerApi.register({
+        firstName: firstName || 'Vinod',
+        lastName: lastName || 'Canda',
+        email: email || 'vinodchand@gmail.com',
+        password: password || 'customerpassword123',
+        phone: '+94 70 232 2222',
+        country: 'Sri Lanka',
+        city: 'Piliyandala',
+        street: 'Piliyandala, 14 kanuwe',
+        postalCode: '12000'
+      });
+      if (res && res.success && res.user) {
+        if (res.token) localStorage.setItem('aleyna_customer_token', res.token);
+        setCurrentUser(res.user);
+        navigateTo('account');
+        return;
+      }
+    } catch (err) {
+      console.warn('Real-time register warning:', err);
+    }
     setCurrentUser({
       firstName: firstName || 'Vinod',
       lastName: lastName || 'Canda',

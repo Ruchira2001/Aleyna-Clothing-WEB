@@ -12,53 +12,9 @@ import {
 import { useAdmin } from '../context/AdminContext';
 
 export const ReturnsPage = () => {
-  const { navigateTo } = useAdmin();
+  const { navigateTo, returns: returnClaims = [] } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-
-  // Return claims mock data matching Screenshot 1
-  const returnClaims = [
-    {
-      id: 'RT11025',
-      customer: 'Vinod Canda',
-      date: '20 Nov 2026',
-      items: '2 Items',
-      total: 'Rs.12,400',
-      status: 'Awaiting Product'
-    },
-    {
-      id: 'RT11025',
-      customer: 'Vinod Canda',
-      date: '20 Nov 2026',
-      items: '2 Items',
-      total: 'Rs.12,400',
-      status: 'Inspecting'
-    },
-    {
-      id: 'RT11027',
-      customer: 'Vinod Canda',
-      date: '20 Nov 2026',
-      items: '3 Items',
-      total: 'Rs.12,400',
-      status: 'Completed'
-    },
-    {
-      id: 'RT11025',
-      customer: 'Vinod Canda',
-      date: '20 Nov 2026',
-      items: '2 Items',
-      total: 'Rs.12,400',
-      status: 'Awaiting Product'
-    },
-    {
-      id: 'RT11027',
-      customer: 'Vinod Canda',
-      date: '20 Nov 2026',
-      items: '3 Items',
-      total: 'Rs.12,400',
-      status: 'Completed'
-    }
-  ];
 
   const filteredClaims = returnClaims.filter((claim) =>
     claim.id.toLowerCase().includes(searchQuery.toLowerCase()) ||

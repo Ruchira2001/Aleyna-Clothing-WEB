@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { products } from '../data/products';
+import { customerApi } from '../services/api';
 
 /* ─── Figma typography token ─── */
 const inter = "'Inter', sans-serif";
@@ -1065,7 +1066,8 @@ function StepOrderSuccess({ orderNumber, onContinue }) {
      5: Thank you order message (with Cart alongside on the right)
 ───────────────────────────────────────── */
 export const CheckoutPage = () => {
-  const { cart, updateQuantity, removeFromCart, navigateTo, checkoutStep } = useCart();
+  const { cart, updateQuantity, removeFromCart, clearCart, navigateTo, checkoutStep } = useCart();
+  const [placedOrderNumber, setPlacedOrderNumber] = useState(null);
 
   /* Default design items matching the Figma screenshot */
   const defaultItems = [
@@ -1180,6 +1182,30 @@ export const CheckoutPage = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handlePlaceOrder = async () => {
+    try {
+      const orderPayload = {
+        form,
+        items: displayItems,
+        subtotal,
+        shippingMethod: shipping,
+        shippingCost,
+        totalAmount: total,
+        paymentMethod,
+        paymentForm
+      };
+      const res = await customerApi.createOrder(orderPayload);
+      if (res && res.success && res.order) {
+        setPlacedOrderNumber(res.order.orderNumber);
+      }
+    } catch (e) {
+      console.warn('Real-time order creation warning:', e);
+    }
+    if (clearCart) clearCart();
+    setStep(5);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const formatLKR = (n) =>
     `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -1266,7 +1292,7 @@ export const CheckoutPage = () => {
               )}
               {step === 5 && (
                 <StepOrderSuccess
-                  orderNumber={orderNumber}
+                  orderNumber={placedOrderNumber || orderNumber}
                   onContinue={() => navigateTo('home')}
                 />
               )}
@@ -1317,7 +1343,7 @@ export const CheckoutPage = () => {
               {step === 4 && (
                 <div className="flex items-center gap-[16px]">
                   <BackButton onClick={() => goBack(paymentMethod === 'credit' ? 3 : 2)} />
-                  <NextButton onClick={() => advance(4)} label="Place Order" />
+                  <NextButton onClick={handlePlaceOrder} label="Place Order" />
                 </div>
               )}
               {step === 5 && (

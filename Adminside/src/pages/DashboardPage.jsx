@@ -12,67 +12,9 @@ import {
 import { useAdmin } from '../context/AdminContext';
 
 export const DashboardPage = () => {
-  const { navigateTo } = useAdmin();
+  const { navigateTo, dashboardStats, orders: recentOrders = [] } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-
-  // Overview / Recent Orders Mock Data matching the design language
-  const recentOrders = [
-    {
-      id: 'AL11025',
-      customer: 'Vinod Canda',
-      date: '20 Nov 2026',
-      items: '2 Items',
-      total: 'Rs.12,400',
-      status: 'Shipped',
-      payment: 'Paid'
-    },
-    {
-      id: 'AL11026',
-      customer: 'Sarah Jenkins',
-      date: '20 Nov 2026',
-      items: '1 Items',
-      total: 'Rs.18,900',
-      status: 'Processing',
-      payment: 'Paid'
-    },
-    {
-      id: 'AL11027',
-      customer: 'Vinod Canda',
-      date: '20 Nov 2026',
-      items: '3 Items',
-      total: 'Rs.12,400',
-      status: 'Completed',
-      payment: 'Paid'
-    },
-    {
-      id: 'AL11028',
-      customer: 'Elena Rostova',
-      date: '20 Nov 2026',
-      items: '1 Items',
-      total: 'Rs.8,200',
-      status: 'Delivering',
-      payment: 'Paid'
-    },
-    {
-      id: 'AL11029',
-      customer: 'Amara Fernando',
-      date: '20 Nov 2026',
-      items: '2 Items',
-      total: 'Rs.14,600',
-      status: 'Cancelled',
-      payment: 'Refunded'
-    },
-    {
-      id: 'AL11030',
-      customer: 'Vinod Canda',
-      date: '20 Nov 2026',
-      items: '1 Items',
-      total: 'Rs.6,500',
-      status: 'Processing',
-      payment: 'Unpaid'
-    }
-  ];
 
   const filteredOrders = recentOrders.filter((order) =>
     order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||

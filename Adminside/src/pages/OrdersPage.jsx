@@ -12,58 +12,9 @@ import {
 import { useAdmin } from '../context/AdminContext';
 
 export const OrdersPage = () => {
-  const { navigateTo } = useAdmin();
+  const { navigateTo, orders = [] } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-
-  // Orders mock data matching Screenshot 1
-  const orders = [
-    {
-      id: 'AL11025',
-      customer: 'Vinod Canda',
-      date: '20 Nov 2026',
-      items: '2 Items',
-      total: 'Rs.12,400',
-      payment: 'Paid',
-      status: 'Shipped'
-    },
-    {
-      id: 'AL1106',
-      customer: 'Vinod Canda',
-      date: '20 Nov 2026',
-      items: '1 Items',
-      total: 'Rs.12,400',
-      payment: 'Unpaid',
-      status: 'Pending'
-    },
-    {
-      id: 'AL11028',
-      customer: 'Vinod Canda',
-      date: '20 Nov 2026',
-      items: '1 Items',
-      total: 'Rs.12,400',
-      payment: 'Refunded',
-      status: 'Refunded'
-    },
-    {
-      id: 'AL11029',
-      customer: 'Vinod Canda',
-      date: '20 Nov 2026',
-      items: '1 Items',
-      total: 'Rs.12,400',
-      payment: 'Paid',
-      status: 'Cancelled'
-    },
-    {
-      id: 'AL11027',
-      customer: 'Vinod Canda',
-      date: '20 Nov 2026',
-      items: '3 Items',
-      total: 'Rs.12,400',
-      payment: 'Paid',
-      status: 'Completed'
-    }
-  ];
 
   const filteredOrders = orders.filter((o) =>
     o.id.toLowerCase().includes(searchQuery.toLowerCase()) ||

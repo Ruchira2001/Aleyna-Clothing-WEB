@@ -4,10 +4,11 @@ import ProductCard from '../components/product/ProductCard';
 import { useCart } from '../context/CartContext';
 
 export const BestsellersSection = () => {
-  const { navigateTo } = useCart();
+  const { navigateTo, productsList } = useCart();
   const [startIndex, setStartIndex] = useState(0);
 
-  const bestsellers = products.filter((p) => p.isBestseller);
+  const allProducts = productsList && productsList.length > 0 ? productsList : products;
+  const bestsellers = allProducts.filter((p) => p.isBestseller);
   const visibleProducts = bestsellers.slice(startIndex, startIndex + 4);
 
   const handlePrev = () => {

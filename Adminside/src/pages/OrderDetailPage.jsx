@@ -13,7 +13,7 @@ import cropFrontImg from '../assets/black-satin-crop-front.png';
 import yellowDressImg from '../assets/5f2708abded80f0ceaf3faf5aa06391ac5f53ab0.png';
 
 export const OrderDetailPage = () => {
-  const { navigateTo } = useAdmin();
+  const { navigateTo, updateDeliveryTracking, updateOrderStatus, selectedOrderId } = useAdmin();
 
   // Status and Modals
   const [orderStatus, setOrderStatus] = useState('Processing');
@@ -43,6 +43,9 @@ export const OrderDetailPage = () => {
       setIsDeliveryModalOpen(true);
     } else {
       setOrderStatus('Delivering');
+      if (updateOrderStatus) {
+        updateOrderStatus(selectedOrderId || 'AL11025', 'Delivering');
+      }
     }
   };
 
@@ -50,6 +53,13 @@ export const OrderDetailPage = () => {
     setIsDeliveryModalOpen(false);
     setOrderStatus('Shipped');
     setDeliveryTracking(trackingId);
+    if (updateDeliveryTracking) {
+      updateDeliveryTracking(selectedOrderId || 'AL11025', {
+        service: deliveryService,
+        trackingId,
+        status: 'Shipped'
+      });
+    }
   };
 
   return (

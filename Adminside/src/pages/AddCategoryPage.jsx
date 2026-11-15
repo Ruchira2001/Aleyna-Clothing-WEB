@@ -3,7 +3,7 @@ import { useAdmin } from '../context/AdminContext';
 import { Upload, ChevronDown, X } from 'lucide-react';
 
 export const AddCategoryPage = () => {
-  const { navigateTo } = useAdmin();
+  const { navigateTo, addCategory } = useAdmin();
   const fileInputRef = useRef(null);
 
   const [categoryName, setCategoryName] = useState('Resort Knitwear');
@@ -23,10 +23,19 @@ export const AddCategoryPage = () => {
     }
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     if (!categoryName.trim()) {
       return;
+    }
+    if (addCategory) {
+      await addCategory({
+        categoryName,
+        description,
+        status,
+        displayOrder,
+        image: uploadedImage
+      });
     }
     navigateTo('categories');
   };

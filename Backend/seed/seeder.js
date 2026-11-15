@@ -1,5 +1,3 @@
-const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const mongoose = require('mongoose');
 
 const User = require('../models/User');
@@ -21,12 +19,7 @@ const {
 
 const importData = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 5000
-    });
-    console.log('[Seeder] Connected to MongoDB...');
-
-    // Clear existing data
+    console.log('[Seeder] Clearing old collections...');
     await User.deleteMany();
     await Category.deleteMany();
     await Collection.deleteMany();
@@ -34,21 +27,16 @@ const importData = async () => {
     await Order.deleteMany();
     await Return.deleteMany();
     await Cart.deleteMany();
-    console.log('[Seeder] Cleared old collections...');
 
-    // Insert Users
     const createdUsers = await User.create(users);
-    console.log(`[Seeder] Created ${createdUsers.length} users (Admin & Customer).`);
+    console.log(`[Seeder] Created ${createdUsers.length} users.`);
 
-    // Insert Categories
     const createdCategories = await Category.create(categories);
     console.log(`[Seeder] Created ${createdCategories.length} categories.`);
 
-    // Insert Collections
     const createdCollections = await Collection.create(collections);
     console.log(`[Seeder] Created ${createdCollections.length} collections.`);
 
-    // Map Category and Collection references to Products
     const productsWithRefs = products.map(prod => {
       const matchCat = createdCategories.find(c => c.name.toUpperCase() === prod.category.toUpperCase());
       const matchCol = createdCollections.find(c => c.name.toUpperCase() === (prod.collectionName || '').toUpperCase());
@@ -62,7 +50,6 @@ const importData = async () => {
     const createdProducts = await Product.create(productsWithRefs);
     console.log(`[Seeder] Created ${createdProducts.length} products.`);
 
-    // Attach Customer User ID to Orders
     const customerUser = createdUsers.find(u => u.role === 'customer');
     const ordersWithUser = orders.map(ord => ({
       ...ord,
@@ -72,7 +59,6 @@ const importData = async () => {
     const createdOrders = await Order.create(ordersWithUser);
     console.log(`[Seeder] Created ${createdOrders.length} orders.`);
 
-    // Create Returns
     const returnsWithOrder = returns.map(ret => {
       const matchOrd = createdOrders.find(o => o.orderNumber === ret.orderId);
       return {
@@ -85,26 +71,28 @@ const importData = async () => {
     const createdReturns = await Return.create(returnsWithOrder);
     console.log(`[Seeder] Created ${createdReturns.length} return claims.`);
 
-    console.log('----------------------------------------------------');
-    console.log('✅ DATABASE SEEDING COMPLETED SUCCESSFULLY!');
-    console.log('----------------------------------------------------');
-    console.log('Admin Account:    admin@aleyna.com / adminpassword123');
-    console.log('Customer Account: vinodchand@gmail.com / customerpassword123');
-    console.log('----------------------------------------------------');
-    process.exit(0);
+    console.log('✅ Seeding completed successfully!');
   } catch (error) {
     console.error(`[Seeder Error]: ${error.message}`);
-    process.exit(1);
+    throw error;
+  }
+};
+
+const autoSeedIfEmpty = async () => {
+  try {
+    const productCount = await Product.countDocuments();
+    if (productCount === 0) {
+      console.log('[Database] Database is empty. Running automatic initial seed...');
+      await importData();
+      console.log('[Database] Initial catalog and accounts populated successfully.');
+    }
+  } catch (err) {
+    console.warn(`[Database Auto-Seed Notice]: ${err.message}`);
   }
 };
 
 const destroyData = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 5000
-    });
-    console.log('[Seeder] Connected to MongoDB...');
-
     await User.deleteMany();
     await Category.deleteMany();
     await Collection.deleteMany();
@@ -114,16 +102,34 @@ const destroyData = async () => {
     await Cart.deleteMany();
 
     console.log('💥 All database collections destroyed!');
-    process.exit(0);
   } catch (error) {
     console.error(`[Seeder Destroy Error]: ${error.message}`);
-    process.exit(1);
+    throw error;
   }
 };
 
-if (process.argv[2] === '-d') {
-  destroyData();
-} else {
-  importData();
+// If run directly from CLI
+if (require.main === module) {
+  const path = require('path');
+  require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+
+  mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
+    .then(async () => {
+      if (process.argv[2] === '-d') {
+        await destroyData();
+      } else {
+        await importData();
+      }
+      process.exit(0);
+    })
+    .catch((err) => {
+      console.error(`[Connection Error]: ${err.message}`);
+      process.exit(1);
+    });
 }
 
+module.exports = {
+  importData,
+  destroyData,
+  autoSeedIfEmpty
+};

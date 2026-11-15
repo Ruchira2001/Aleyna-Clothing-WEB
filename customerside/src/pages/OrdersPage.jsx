@@ -1,12 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Eye } from 'lucide-react';
 import { AccountSidebar } from '../components/account/AccountSidebar';
 import { products } from '../data/products';
+import { useCart } from '../context/CartContext';
+import { customerApi } from '../services/api';
 
 const inter = "'Inter', sans-serif";
 
 export const OrdersPage = () => {
+  const { currentUser } = useCart();
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [liveOrders, setLiveOrders] = useState([]);
 
   /* Sample orders matching Figma screenshots */
   const sampleOrders = [
@@ -192,6 +196,39 @@ export const OrdersPage = () => {
     },
   ];
 
+  useEffect(() => {
+    const fetchOrders = async () => {
+      try {
+        const res = await customerApi.getMyOrders(currentUser?.email || 'vinodchand@gmail.com');
+        if (res && res.success && res.orders && res.orders.length > 0) {
+          setLiveOrders(res.orders.map((o) => ({
+            id: o.orderNumber,
+            date: new Date(o.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+            itemsCount: o.items ? o.items.reduce((s, i) => s + i.quantity, 0) : 1,
+            totalAmount: `LKR ${o.totalAmount.toLocaleString('en-US')}`,
+            status: o.status || 'Processing',
+            statusColor: o.status === 'Completed' ? '#27AE60' : o.status === 'Shipped' ? '#1E9A4B' : o.status === 'Delivering' ? '#1E6091' : '#96482A',
+            images: o.items && o.items.length ? o.items.map((i) => i.image).filter(Boolean) : [products[0].images[0]],
+            items: o.items ? o.items.map((i) => ({
+              name: i.name,
+              size: i.size || 'M',
+              color: i.color || 'Black',
+              productId: i.code || 'AL11025',
+              qty: i.quantity || 1,
+              price: `LKR ${i.price.toLocaleString('en-US')}`,
+              image: i.image || products[0].images[0]
+            })) : []
+          })));
+        }
+      } catch (e) {
+        console.warn('Real-time my orders fetch warning:', e);
+      }
+    };
+    fetchOrders();
+  }, [currentUser]);
+
+  const ordersToDisplay = liveOrders.length > 0 ? liveOrders : sampleOrders;
+
   return (
     <div className="w-full bg-white min-h-screen pt-[120px] pb-24 select-none">
       <div className="w-full max-w-[1440px] mx-auto px-[40px]">
@@ -223,7 +260,7 @@ export const OrdersPage = () => {
 
                 {/* 2-column grid of orders: width: 512px, height: 157px, gap: 24px */}
                 <div className="flex flex-wrap gap-[24px]" style={{ width: '1048px' }}>
-                  {sampleOrders.map((order, idx) => (
+                  {ordersToDisplay.map((order, idx) => (
                     <div
                       key={`${order.id}-${idx}`}
                       className="bg-white flex flex-col justify-between hover:border-black transition-colors"

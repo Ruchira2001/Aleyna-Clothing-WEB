@@ -14,20 +14,10 @@ import cropFrontImg from '../assets/black-satin-crop-front.png';
 import cropBackImg from '../assets/black-satin-crop-back.png';
 
 export const ProductsPage = () => {
-  const { navigateTo } = useAdmin();
+  const { navigateTo, products = [] } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItems, setSelectedItems] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
-
-  // Mock Products list matching Screenshot 1
-  const products = [
-    { id: 1, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropFrontImg },
-    { id: 2, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropBackImg },
-    { id: 3, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropFrontImg },
-    { id: 4, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropBackImg },
-    { id: 5, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropFrontImg },
-    { id: 6, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropBackImg },
-  ];
 
   const handleSelectAll = (e) => {
     if (e.target.checked) {

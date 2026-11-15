@@ -1,9 +1,13 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { products as initialProducts } from '../data/products';
+import { customerApi } from '../services/api';
 
 const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
+  const [productsList, setProductsList] = useState(initialProducts);
+
   const [cart, setCart] = useState(() => {
     try {
       const saved = localStorage.getItem('aleyna_cart');
@@ -48,13 +52,33 @@ export const CartProvider = ({ children }) => {
   const [selectedProduct, setSelectedProduct] = useState(null);
   
   // Navigation & filtering state
-  const [currentView, setCurrentView] = useState('home'); // 'home' | 'shop' | 'product-detail' | 'about' | 'contact' | 'checkout' | 'account' | 'orders' | 'favourites' | 'login' | 'register'
+  const [currentView, setCurrentView] = useState('home');
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [checkoutStep, setCheckoutStep] = useState(0);
   
   // Notification Toast
   const [toast, setToast] = useState(null);
+
+  // Fetch real-time products from backend API
+  const refreshProducts = useCallback(async () => {
+    try {
+      const res = await customerApi.getProducts();
+      if (res && res.success && res.products && res.products.length > 0) {
+        setProductsList(res.products.map(p => ({
+          ...p,
+          id: p._id || p.id,
+          images: p.images && p.images.length ? p.images : (initialProducts.find(ip => ip.code === p.code)?.images || initialProducts[0].images)
+        })));
+      }
+    } catch (e) {
+      console.warn('Backend products offline fallback:', e.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshProducts();
+  }, [refreshProducts]);
 
   useEffect(() => {
     try {
@@ -112,7 +136,7 @@ export const CartProvider = ({ children }) => {
             category: product.category,
             price: product.price,
             formattedPrice: product.formattedPrice,
-            image: product.images[0],
+            image: product.images?.[0] || '',
             size,
             color: selectedColor,
             quantity
@@ -142,6 +166,10 @@ export const CartProvider = ({ children }) => {
   const removeFromCart = (key) => {
     setCart((prevCart) => prevCart.filter((item) => item.key !== key));
     showToast('Item removed from your bag');
+  };
+
+  const clearCart = () => {
+    setCart([]);
   };
 
   const toggleWishlist = (productId) => {
@@ -177,6 +205,7 @@ export const CartProvider = ({ children }) => {
   };
 
   const logout = () => {
+    localStorage.removeItem('aleyna_customer_token');
     setCurrentUser(null);
     setCurrentView('login');
     showToast('Logged out successfully');
@@ -212,12 +241,16 @@ export const CartProvider = ({ children }) => {
         addToCart,
         updateQuantity,
         removeFromCart,
+        clearCart,
         toggleWishlist,
         openProductDetail,
         navigateTo,
         checkoutStep,
         setCheckoutStep,
-        toast
+        toast,
+        // Real-time backend products
+        productsList,
+        refreshProducts
       }}
     >
       {children}
@@ -233,3 +266,4 @@ export const useCart = () => {
   return context;
 };
 
+export default CartContext;

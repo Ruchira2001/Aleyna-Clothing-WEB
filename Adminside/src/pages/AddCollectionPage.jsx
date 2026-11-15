@@ -5,7 +5,7 @@ import cropFrontImg from '../assets/black-satin-crop-front.png';
 import cropBackImg from '../assets/black-satin-crop-back.png';
 
 export const AddCollectionPage = () => {
-  const { navigateTo } = useAdmin();
+  const { navigateTo, addCollection } = useAdmin();
   const fileInputRef = useRef(null);
 
   const [collectionName, setCollectionName] = useState('Resort Knitwear');
@@ -24,10 +24,18 @@ export const AddCollectionPage = () => {
     }
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     if (!collectionName.trim()) {
       return;
+    }
+    if (addCollection) {
+      await addCollection({
+        collectionName,
+        description,
+        status,
+        image: uploadedImage
+      });
     }
     navigateTo('collections');
   };

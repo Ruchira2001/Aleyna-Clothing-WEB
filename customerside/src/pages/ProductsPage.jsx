@@ -4,14 +4,15 @@ import ProductCard from '../components/product/ProductCard';
 import { useCart } from '../context/CartContext';
 
 export const ProductsPage = () => {
-  const { activeCategory, setActiveCategory } = useCart();
+  const { activeCategory, setActiveCategory, productsList } = useCart();
+  const allProducts = productsList && productsList.length > 0 ? productsList : products;
 
   // If a specific category is chosen from navigation/drawer/footer, filter accordingly.
-  // Otherwise default to the 8 bestsellers matching the exact Figma design.
-  let displayProducts = products.filter((p) => p.isBestseller);
+  // Otherwise default to the bestsellers matching the exact Figma design.
+  let displayProducts = allProducts.filter((p) => p.isBestseller);
 
   if (activeCategory && activeCategory !== 'All' && activeCategory !== 'Bestsellers') {
-    const categoryMatches = products.filter((p) => p.category === activeCategory);
+    const categoryMatches = allProducts.filter((p) => (p.category || '').toUpperCase() === activeCategory.toUpperCase());
     if (categoryMatches.length > 0) {
       displayProducts = categoryMatches;
     }

@@ -20,60 +20,9 @@ import imgShorts from '../assets/d5173723af181338cd32456aa5ed6c9d81ca8177.png';
 import imgSkirts from '../assets/adfd034fbf26ab4c252909694d39d359abd861fd.png';
 
 export const CategoriesPage = () => {
-  const { navigateTo } = useAdmin();
+  const { navigateTo, categories = [] } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItems, setSelectedItems] = useState([]);
-
-  const categories = [
-    {
-      id: 1,
-      name: 'Tops',
-      description: 'Lace-up crop tops, linen shirts, lightweight knits, and silk camisoles.',
-      status: 'Active',
-      inventory: '12 Products',
-      image: imgTops
-    },
-    {
-      id: 2,
-      name: 'Dresses',
-      description: 'Flowing maxi dresses, fitted midis, effortless minis.',
-      status: 'Active',
-      inventory: '12 Products',
-      image: imgDresses
-    },
-    {
-      id: 3,
-      name: 'Mini Dresses',
-      description: 'Flirty silhouettes, fitted minis, soft fabrics.',
-      status: 'Active',
-      inventory: '12 Products',
-      image: imgMiniDresses
-    },
-    {
-      id: 4,
-      name: 'Pants',
-      description: 'Tailored trousers, wide-leg pants, relaxed fits.',
-      status: 'Active',
-      inventory: '12 Products',
-      image: imgPants
-    },
-    {
-      id: 5,
-      name: 'Shorts',
-      description: 'Tailored shorts, relaxed linen styles, high-waisted fits.',
-      status: 'Active',
-      inventory: '12 Products',
-      image: imgShorts
-    },
-    {
-      id: 6,
-      name: 'Skirts',
-      description: 'Mini skirts, flowing midis, tailored silhouettes.',
-      status: 'Active',
-      inventory: '12 Products',
-      image: imgSkirts
-    }
-  ];
 
   const handleSelectAll = (e) => {
     if (e.target.checked) {

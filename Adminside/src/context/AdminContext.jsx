@@ -1,5 +1,20 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { adminApi } from '../services/api';
+
+// Fallback image assets for mock/offline display
+import cropFrontImg from '../assets/black-satin-crop-front.png';
+import cropBackImg from '../assets/black-satin-crop-back.png';
+import imgTops from '../assets/5f2708abded80f0ceaf3faf5aa06391ac5f53ab0.png';
+import imgDresses from '../assets/a456b251672cba4a315e8739ce7a6c65303b764b.png';
+import imgMiniDresses from '../assets/fc49194681546aa7cacc109422a03630f69fa4ec.jpg';
+import imgPants from '../assets/b225eb4e59f8ea30bf0f314b7f77e992f1771f5b.png';
+import imgShorts from '../assets/d5173723af181338cd32456aa5ed6c9d81ca8177.png';
+import imgSkirts from '../assets/adfd034fbf26ab4c252909694d39d359abd861fd.png';
+import imgNewArrivals from '../assets/c6244399f9c277243b4c959e326dbd836518f19a.jpg';
+import imgWorkwear from '../assets/4af984d1a0b3ff60c4dff1966332cc23b998a191.jpg';
+import imgSummer from '../assets/hero section bckground image.jpg';
+import imgEssentials from '../assets/b225eb4e59f8ea30bf0f314b7f77e992f1771f5b.png';
 
 const AdminContext = createContext();
 
@@ -22,6 +37,126 @@ export const AdminProvider = ({ children }) => {
     }
   });
 
+  // Real-time Data States
+  const [products, setProducts] = useState([
+    { id: 1, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropFrontImg },
+    { id: 2, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropBackImg },
+    { id: 3, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropFrontImg },
+    { id: 4, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropBackImg },
+    { id: 5, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropFrontImg },
+    { id: 6, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropBackImg },
+  ]);
+
+  const [categories, setCategories] = useState([
+    { id: 1, name: 'Tops', description: 'Lace-up crop tops, linen shirts, lightweight knits, and silk camisoles.', status: 'Active', inventory: '12 Products', image: imgTops },
+    { id: 2, name: 'Dresses', description: 'Flowing maxi dresses, fitted midis, effortless minis.', status: 'Active', inventory: '12 Products', image: imgDresses },
+    { id: 3, name: 'Mini Dresses', description: 'Flirty silhouettes, fitted minis, soft fabrics.', status: 'Active', inventory: '12 Products', image: imgMiniDresses },
+    { id: 4, name: 'Pants', description: 'Tailored trousers, wide-leg pants, relaxed fits.', status: 'Active', inventory: '12 Products', image: imgPants },
+    { id: 5, name: 'Shorts', description: 'Tailored shorts, relaxed linen styles, high-waisted fits.', status: 'Active', inventory: '12 Products', image: imgShorts },
+    { id: 6, name: 'Skirts', description: 'Mini skirts, flowing midis, tailored silhouettes.', status: 'Active', inventory: '12 Products', image: imgSkirts }
+  ]);
+
+  const [collections, setCollections] = useState([
+    { id: 1, name: 'New Arrivals', description: 'The latest seasonal drops featuring newly arrived fabrics', status: 'Active', inventory: '28 Products', image: imgNewArrivals },
+    { id: 2, name: 'Workwear', description: 'Structured blazers, custom waistcoats, and elegant trousers', status: 'Active', inventory: '28 Products', image: imgWorkwear },
+    { id: 3, name: 'Summer 26', description: 'Preview collection containing luxury satin slip gowns', status: 'Drafts', inventory: '28 Products', image: imgSummer },
+    { id: 4, name: 'Essentials', description: 'Timeless, foundation layer pieces designed with ecological linen', status: 'Active', inventory: '34 Products', image: imgEssentials }
+  ]);
+
+  const [orders, setOrders] = useState([
+    { id: 'AL11025', customer: 'Vinod Canda', date: '20 Nov 2026', items: '2 Items', total: 'Rs.12,400', payment: 'Paid', status: 'Shipped' },
+    { id: 'AL1106', customer: 'Vinod Canda', date: '20 Nov 2026', items: '1 Items', total: 'Rs.12,400', payment: 'Unpaid', status: 'Pending' },
+    { id: 'AL11028', customer: 'Vinod Canda', date: '20 Nov 2026', items: '1 Items', total: 'Rs.12,400', payment: 'Refunded', status: 'Refunded' },
+    { id: 'AL11029', customer: 'Vinod Canda', date: '20 Nov 2026', items: '1 Items', total: 'Rs.12,400', payment: 'Paid', status: 'Cancelled' },
+    { id: 'AL11027', customer: 'Vinod Canda', date: '20 Nov 2026', items: '3 Items', total: 'Rs.12,400', payment: 'Paid', status: 'Completed' }
+  ]);
+
+  const [returns, setReturns] = useState([
+    { id: 'RT11025', customer: 'Vinod Canda', date: '20 Nov 2026', items: '2 Items', total: 'Rs.12,400', status: 'Awaiting Product' },
+    { id: 'RT11025', customer: 'Vinod Canda', date: '20 Nov 2026', items: '2 Items', total: 'Rs.12,400', status: 'Inspecting' },
+    { id: 'RT11027', customer: 'Vinod Canda', date: '20 Nov 2026', items: '3 Items', total: 'Rs.12,400', status: 'Completed' }
+  ]);
+
+  const [dashboardStats, setDashboardStats] = useState({
+    totalRevenue: 'Rs.124,500',
+    totalOrders: 28,
+    totalProducts: 48,
+    totalCustomers: 120,
+    statusDistribution: { shipped: 8, processing: 4, delivering: 2, completed: 14 }
+  });
+
+  const [selectedOrderId, setSelectedOrderId] = useState('AL11025');
+  const [selectedReturnId, setSelectedReturnId] = useState('RT11025');
+
+  // Load live data from Backend API
+  const refreshData = useCallback(async () => {
+    try {
+      const [prodsRes, catsRes, colsRes, ordsRes, retsRes, statsRes] = await Promise.allSettled([
+        adminApi.getProducts(),
+        adminApi.getCategories(),
+        adminApi.getCollections(),
+        adminApi.getOrders(),
+        adminApi.getReturns(),
+        adminApi.getDashboardStats()
+      ]);
+
+      if (prodsRes.status === 'fulfilled' && prodsRes.value?.success && prodsRes.value.products?.length) {
+        setProducts(prodsRes.value.products.map(p => ({
+          id: p._id || p.id,
+          name: p.name,
+          category: p.category,
+          status: p.status || 'Active',
+          price: p.formattedPrice || `Rs.${p.price}`,
+          inventory: `${p.inventory || 12} Left`,
+          image: p.images?.[0] || cropFrontImg,
+          raw: p
+        })));
+      }
+
+      if (catsRes.status === 'fulfilled' && catsRes.value?.success && catsRes.value.categories?.length) {
+        setCategories(catsRes.value.categories.map(c => ({
+          id: c._id || c.id,
+          name: c.name,
+          description: c.description,
+          status: c.status || 'Active',
+          inventory: `${c.productCount || 12} Products`,
+          image: c.image || imgTops,
+          raw: c
+        })));
+      }
+
+      if (colsRes.status === 'fulfilled' && colsRes.value?.success && colsRes.value.collections?.length) {
+        setCollections(colsRes.value.collections.map(col => ({
+          id: col._id || col.id,
+          name: col.name,
+          description: col.description,
+          status: col.status || 'Active',
+          inventory: `${col.productCount || 28} Products`,
+          image: col.image || imgNewArrivals,
+          raw: col
+        })));
+      }
+
+      if (ordsRes.status === 'fulfilled' && ordsRes.value?.success && ordsRes.value.orders?.length) {
+        setOrders(ordsRes.value.orders);
+      }
+
+      if (retsRes.status === 'fulfilled' && retsRes.value?.success && retsRes.value.returns?.length) {
+        setReturns(retsRes.value.returns);
+      }
+
+      if (statsRes.status === 'fulfilled' && statsRes.value?.success && statsRes.value.stats) {
+        setDashboardStats(statsRes.value.stats);
+      }
+    } catch (e) {
+      console.warn('Real-time backend poll warning:', e.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
   useEffect(() => {
     try {
       if (adminUser) {
@@ -34,13 +169,24 @@ export const AdminProvider = ({ children }) => {
     }
   }, [adminUser]);
 
-  // Toast confirmation messages removed per design preference
   const showToast = () => {};
 
-  const login = (email, password) => {
-    // Basic verification - handles any standard admin credentials or custom input
-    if (!email || !password) {
-      return false;
+  const login = async (email, password) => {
+    if (!email || !password) return false;
+
+    try {
+      const res = await adminApi.login(email, password);
+      if (res && res.success) {
+        if (res.token) {
+          localStorage.setItem('aleyna_admin_token', res.token);
+        }
+        setAdminUser(res.adminUser);
+        setCurrentView('products');
+        refreshData();
+        return true;
+      }
+    } catch {
+      // Graceful offline fallback
     }
 
     const newAdmin = {
@@ -49,20 +195,146 @@ export const AdminProvider = ({ children }) => {
       role: 'Super Administrator',
       lastLogin: new Date().toISOString()
     };
-
     setAdminUser(newAdmin);
     setCurrentView('products');
     return true;
   };
 
   const logout = () => {
+    localStorage.removeItem('aleyna_admin_token');
     setAdminUser(null);
     setCurrentView('login');
   };
 
-  const navigateTo = (view) => {
+  const navigateTo = (view, extraId = null) => {
+    if (extraId) {
+      if (view === 'order-detail') setSelectedOrderId(extraId);
+      if (view === 'return-detail') setSelectedReturnId(extraId);
+    }
     setCurrentView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Actions
+  const addProduct = async (productData) => {
+    try {
+      const res = await adminApi.createProduct(productData);
+      if (res && res.success) {
+        await refreshData();
+        return res.product;
+      }
+    } catch (e) {
+      console.warn('Add product backend warning:', e);
+    }
+
+    // Local fallback update
+    const newP = {
+      id: Date.now(),
+      name: productData.title || productData.name,
+      category: productData.category || 'Tops',
+      status: productData.status || 'Active',
+      price: productData.price ? (String(productData.price).startsWith('Rs.') ? productData.price : `Rs.${productData.price}`) : 'Rs.6500',
+      inventory: `${productData.inventory || 12} Left`,
+      image: productData.image || cropFrontImg
+    };
+    setProducts(prev => [newP, ...prev]);
+    return newP;
+  };
+
+  const deleteProduct = async (id) => {
+    try {
+      await adminApi.deleteProduct(id);
+      await refreshData();
+    } catch (e) {
+      console.warn('Delete product backend warning:', e);
+    }
+    setProducts(prev => prev.filter(p => p.id !== id));
+  };
+
+  const bulkDeleteProducts = async (ids) => {
+    try {
+      await adminApi.bulkDeleteProducts(ids);
+      await refreshData();
+    } catch (e) {
+      console.warn('Bulk delete backend warning:', e);
+    }
+    setProducts(prev => prev.filter(p => !ids.includes(p.id)));
+  };
+
+  const addCategory = async (categoryData) => {
+    try {
+      const res = await adminApi.createCategory(categoryData);
+      if (res && res.success) {
+        await refreshData();
+        return res.category;
+      }
+    } catch (e) {
+      console.warn('Add category backend warning:', e);
+    }
+
+    const newC = {
+      id: Date.now(),
+      name: categoryData.categoryName || categoryData.name,
+      description: categoryData.description || 'Category Description',
+      status: categoryData.status || 'Active',
+      inventory: '0 Products',
+      image: categoryData.image || imgTops
+    };
+    setCategories(prev => [newC, ...prev]);
+    return newC;
+  };
+
+  const addCollection = async (collectionData) => {
+    try {
+      const res = await adminApi.createCollection(collectionData);
+      if (res && res.success) {
+        await refreshData();
+        return res.collection;
+      }
+    } catch (e) {
+      console.warn('Add collection backend warning:', e);
+    }
+
+    const newCol = {
+      id: Date.now(),
+      name: collectionData.collectionName || collectionData.name,
+      description: collectionData.description || 'Collection description',
+      status: collectionData.status || 'Active',
+      inventory: '0 Products',
+      image: collectionData.image || imgNewArrivals
+    };
+    setCollections(prev => [newCol, ...prev]);
+    return newCol;
+  };
+
+  const updateOrderStatus = async (id, status, paymentStatus) => {
+    try {
+      await adminApi.updateOrderStatus(id, status, paymentStatus);
+      await refreshData();
+    } catch (e) {
+      console.warn('Order status backend warning:', e);
+    }
+    setOrders(prev => prev.map(o => o.id === id ? { ...o, status, ...(paymentStatus ? { payment: paymentStatus } : {}) } : o));
+  };
+
+  const updateDeliveryTracking = async (id, trackingData) => {
+    try {
+      await adminApi.updateDeliveryTracking(id, trackingData);
+      await refreshData();
+    } catch (e) {
+      console.warn('Tracking backend warning:', e);
+    }
+    setOrders(prev => prev.map(o => o.id === id ? { ...o, status: trackingData.status || o.status } : o));
+  };
+
+  const updateReturnStatus = async (id, status, notes) => {
+    try {
+      await adminApi.updateReturnStatus(id, status, notes);
+      await refreshData();
+    } catch (e) {
+      console.warn('Return status backend warning:', e);
+    }
+    setReturns(prev => prev.map(r => r.id === id ? { ...r, status } : r));
   };
 
   return (
@@ -76,7 +348,27 @@ export const AdminProvider = ({ children }) => {
         setCurrentView,
         navigateTo,
         toast: null,
-        showToast
+        showToast,
+        // Real-time backend state & actions
+        products,
+        categories,
+        collections,
+        orders,
+        returns,
+        dashboardStats,
+        selectedOrderId,
+        setSelectedOrderId,
+        selectedReturnId,
+        setSelectedReturnId,
+        addProduct,
+        deleteProduct,
+        bulkDeleteProducts,
+        addCategory,
+        addCollection,
+        updateOrderStatus,
+        updateDeliveryTracking,
+        updateReturnStatus,
+        refreshData
       }}
     >
       {children}
@@ -92,7 +384,6 @@ export const useAdmin = () => {
   return context;
 };
 
-// Compatibility hook matching customer side useCart interface for navigateTo & toast
 export const useCart = () => {
   return useAdmin();
 };

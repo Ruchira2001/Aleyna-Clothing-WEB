@@ -13,7 +13,7 @@ import cropFrontImg from '../assets/black-satin-crop-front.png';
 import cropBackImg from '../assets/black-satin-crop-back.png';
 
 export const AddProductPage = () => {
-  const { navigateTo } = useAdmin();
+  const { navigateTo, addProduct } = useAdmin();
   const fileInputRef = useRef(null);
 
   // Form State
@@ -61,10 +61,34 @@ export const AddProductPage = () => {
     }
   };
 
-  const handleAddProduct = (e) => {
+  const handleAddProduct = async (e) => {
     e.preventDefault();
     if (!title.trim()) {
       return;
+    }
+    if (addProduct) {
+      await addProduct({
+        title,
+        description,
+        price,
+        cost,
+        discount,
+        productCode,
+        material,
+        weight,
+        modelStats,
+        delivery,
+        careInstructions,
+        shippingReturns,
+        status,
+        category,
+        collection,
+        tags,
+        image: uploadedImage,
+        sizes: selectedSizes,
+        colors: selectedColors,
+        stockQuantities
+      });
     }
     navigateTo('products');
   };

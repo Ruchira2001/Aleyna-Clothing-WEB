@@ -18,44 +18,9 @@ import imgSummer from '../assets/hero section bckground image.jpg';
 import imgEssentials from '../assets/b225eb4e59f8ea30bf0f314b7f77e992f1771f5b.png';
 
 export const CollectionsPage = () => {
-  const { navigateTo } = useAdmin();
+  const { navigateTo, collections = [] } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItems, setSelectedItems] = useState([]);
-
-  const collections = [
-    {
-      id: 1,
-      name: 'New Arrivals',
-      description: 'The latest seasonal drops featuring newly arrived fabrics',
-      status: 'Active',
-      inventory: '28 Products',
-      image: imgNewArrivals
-    },
-    {
-      id: 2,
-      name: 'Workwear',
-      description: 'Structured blazers, custom waistcoats, and elegant trousers',
-      status: 'Active',
-      inventory: '28 Products',
-      image: imgWorkwear
-    },
-    {
-      id: 3,
-      name: 'Summer 26',
-      description: 'Preview collection containing luxury satin slip gowns',
-      status: 'Drafts',
-      inventory: '28 Products',
-      image: imgSummer
-    },
-    {
-      id: 4,
-      name: 'Essentials',
-      description: 'Timeless, foundation layer pieces designed with ecological linen',
-      status: 'Active',
-      inventory: '34 Products',
-      image: imgEssentials
-    }
-  ];
 
   const handleSelectAll = (e) => {
     if (e.target.checked) {

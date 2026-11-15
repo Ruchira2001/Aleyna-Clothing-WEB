@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { AccountSidebar } from '../components/account/AccountSidebar';
+import { customerApi } from '../services/api';
 
 const inter = "'Inter', sans-serif";
 
@@ -49,7 +50,12 @@ export const AccountPage = () => {
     setAddressEdit(false);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    try {
+      await customerApi.updateProfile(formData);
+    } catch (e) {
+      console.warn('Real-time profile save warning:', e);
+    }
     if (setCurrentUser) {
       setCurrentUser((prev) => ({ ...prev, ...formData }));
     }
