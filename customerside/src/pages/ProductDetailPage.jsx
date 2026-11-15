@@ -7,14 +7,15 @@ import ProductCard from '../components/product/ProductCard';
 export const ProductDetailPage = () => {
   const {
     selectedProduct,
+    productsList = [],
     addToCart,
     toggleWishlist,
     wishlist,
     navigateTo
   } = useCart();
 
-  // Fallback to Black Satin Lace-Up Crop Top if none selected (matching Figma design)
-  const product = selectedProduct || products.find((p) => p.id === 'prod-8') || products[7];
+  const allProducts = productsList && productsList.length ? productsList : products;
+  const product = (selectedProduct ? (allProducts.find(p => String(p.id) === String(selectedProduct.id) || String(p._id) === String(selectedProduct.id) || (p.code && p.code === selectedProduct.code)) || selectedProduct) : null) || allProducts.find((p) => p.id === 'prod-8' || p.code === 'ANA-10033/T') || allProducts[0];
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState('S');
@@ -37,15 +38,12 @@ export const ProductDetailPage = () => {
 
   const isWishlisted = wishlist.includes(product.id);
 
-  // "You May Also Like" products (exact 4 first bestsellers from screenshot)
-  const relatedProducts = products
-    .filter((p) => p.id !== product.id && ['prod-1', 'prod-2', 'prod-3', 'prod-4'].includes(p.id))
+  // "You May Also Like" products
+  const relatedProducts = allProducts
+    .filter((p) => p.id !== product.id && p._id !== product.id && p.id !== product._id)
     .slice(0, 4);
 
-  // Fallback if current product is one of the 4
-  const displayRelated = relatedProducts.length === 4 
-    ? relatedProducts 
-    : products.filter((p) => p.id !== product.id).slice(0, 4);
+  const displayRelated = relatedProducts.length > 0 ? relatedProducts : allProducts.slice(0, 4);
 
   const handleAddToCart = () => {
     addToCart(product, selectedSize, selectedColor, quantity);

@@ -13,18 +13,21 @@ export const AdminLoginPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
     setIsLoading(true);
 
-    setTimeout(() => {
-      const success = login(email, password);
+    try {
+      const success = await login(email, password);
       setIsLoading(false);
       if (!success) {
         setErrorMessage('Invalid administrator credentials.');
       }
-    }, 400);
+    } catch {
+      setIsLoading(false);
+      setErrorMessage('Login failed. Please check credentials.');
+    }
   };
 
   return (

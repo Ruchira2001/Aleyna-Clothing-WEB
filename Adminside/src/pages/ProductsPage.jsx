@@ -15,7 +15,7 @@ import cropFrontImg from '../assets/black-satin-crop-front.png';
 import cropBackImg from '../assets/black-satin-crop-back.png';
 
 export const ProductsPage = () => {
-  const { navigateTo, products = [], deleteProduct, bulkDeleteProducts } = useAdmin();
+  const { navigateTo, products = [], deleteProduct, bulkDeleteProducts, setEditingProduct } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItems, setSelectedItems] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -71,7 +71,10 @@ export const ProductsPage = () => {
           {/* Top Right Add Product Button */}
           <button
             type="button"
-            onClick={() => navigateTo('add-product')}
+            onClick={() => {
+              if (setEditingProduct) setEditingProduct(null);
+              navigateTo('add-product');
+            }}
             className="h-[52px] px-6 rounded-[42px] bg-[#1B1B1B] hover:bg-black active:scale-[0.98] text-white flex items-center gap-2 cursor-pointer transition-all shadow-xs"
           >
             <Plus className="w-5 h-5 text-white" strokeWidth={2.2} />
@@ -144,9 +147,16 @@ export const ProductsPage = () => {
               {filteredProducts.map((product) => {
                 const isChecked = selectedItems.includes(product.id);
                 return (
-                  <tr key={product.id} className="hover:bg-[#FAFAFA]/80 transition-colors">
+                  <tr 
+                    key={product.id} 
+                    onClick={() => {
+                      if (setEditingProduct) setEditingProduct(product.raw || product);
+                      navigateTo('add-product');
+                    }}
+                    className="hover:bg-[#FAFAFA]/80 transition-colors cursor-pointer"
+                  >
                     {/* Checkbox */}
-                    <td className="py-4 px-6 text-center">
+                    <td className="py-4 px-6 text-center" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         checked={isChecked}
@@ -166,7 +176,7 @@ export const ProductsPage = () => {
                           />
                         </div>
                         <div className="flex flex-col">
-                          <span className="font-normal text-[15px] text-[#000000] leading-tight">
+                          <span className="font-normal text-[15px] text-[#000000] leading-tight hover:underline">
                             {product.name}
                           </span>
                           <span className="text-[12px] text-[#7F7E83] mt-1 leading-tight">
@@ -194,11 +204,14 @@ export const ProductsPage = () => {
                     </td>
 
                     {/* Action */}
-                    <td className="py-4 px-6 text-center">
+                    <td className="py-4 px-6 text-center" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center gap-2">
                         <button
                           type="button"
-                          onClick={() => navigateTo('add-product')}
+                          onClick={() => {
+                            if (setEditingProduct) setEditingProduct(product.raw || product);
+                            navigateTo('add-product');
+                          }}
                           className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent"
                           title="Edit Product"
                         >

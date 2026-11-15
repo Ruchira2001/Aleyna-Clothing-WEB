@@ -238,7 +238,10 @@ exports.updateOrderStatus = async (req, res, next) => {
     const { id } = req.params;
     const { status, paymentStatus } = req.body;
 
-    let order = await Order.findOne({ $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { orderNumber: id }] });
+    const query = id.match(/^[0-9a-fA-F]{24}$/) 
+      ? { $or: [{ _id: id }, { orderNumber: id }] } 
+      : { orderNumber: id };
+    let order = await Order.findOne(query);
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -287,7 +290,10 @@ exports.updateDeliveryTracking = async (req, res, next) => {
     const { id } = req.params;
     const { service, trackingId, status } = req.body;
 
-    let order = await Order.findOne({ $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { orderNumber: id }] });
+    const query = id.match(/^[0-9a-fA-F]{24}$/) 
+      ? { $or: [{ _id: id }, { orderNumber: id }] } 
+      : { orderNumber: id };
+    let order = await Order.findOne(query);
     if (!order) {
       return res.status(404).json({
         success: false,

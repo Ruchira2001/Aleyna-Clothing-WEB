@@ -19,7 +19,7 @@ import imgSummer from '../assets/hero section bckground image.jpg';
 import imgEssentials from '../assets/b225eb4e59f8ea30bf0f314b7f77e992f1771f5b.png';
 
 export const CollectionsPage = () => {
-  const { navigateTo, collections = [], deleteCollection } = useAdmin();
+  const { navigateTo, collections = [], deleteCollection, setEditingCollection } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItems, setSelectedItems] = useState([]);
 
@@ -55,7 +55,10 @@ export const CollectionsPage = () => {
         {/* Top Right Add Collections Button */}
         <button
           type="button"
-          onClick={() => navigateTo('add-collection')}
+          onClick={() => {
+            if (setEditingCollection) setEditingCollection(null);
+            navigateTo('add-collection');
+          }}
           className="h-[52px] px-6 rounded-[42px] bg-[#1B1B1B] hover:bg-black active:scale-[0.98] text-white flex items-center gap-2 cursor-pointer transition-all shadow-xs"
         >
           <Plus className="w-5 h-5 text-white" strokeWidth={2.2} />
@@ -179,7 +182,10 @@ export const CollectionsPage = () => {
                       <div className="flex items-center justify-center gap-2">
                         <button
                           type="button"
-                          onClick={() => navigateTo('add-collection')}
+                          onClick={() => {
+                            if (setEditingCollection) setEditingCollection(col.raw || col);
+                            navigateTo('add-collection');
+                          }}
                           className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent"
                           title="Edit Collection"
                         >

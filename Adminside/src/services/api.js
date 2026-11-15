@@ -77,6 +77,15 @@ export const adminApi = {
     return res.json();
   },
 
+  updateCategory: async (id, categoryData) => {
+    const res = await fetch(`${API_BASE}/categories/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(categoryData)
+    });
+    return res.json();
+  },
+
   deleteCategory: async (id) => {
     const res = await fetch(`${API_BASE}/categories/${id}`, {
       method: 'DELETE',
@@ -95,6 +104,15 @@ export const adminApi = {
   createCollection: async (collectionData) => {
     const res = await fetch(`${API_BASE}/collections`, {
       method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(collectionData)
+    });
+    return res.json();
+  },
+
+  updateCollection: async (id, collectionData) => {
+    const res = await fetch(`${API_BASE}/collections/${id}`, {
+      method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify(collectionData)
     });

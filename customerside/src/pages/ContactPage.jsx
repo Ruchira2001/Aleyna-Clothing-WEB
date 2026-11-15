@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Send } from 'lucide-react';
 import { useCart } from '../context/CartContext';
@@ -25,7 +26,7 @@ export const ContactPage = () => {
   return (
     <div className="w-full bg-[#fdfbf9] pt-[116px] pb-24 min-h-screen">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-[40px]">
-        
+
         {/* Header */}
         <div className="max-w-2xl mb-12">
           <span className="text-xs uppercase font-semibold tracking-widest text-gray-400 block mb-2">
@@ -41,14 +42,14 @@ export const ContactPage = () => {
 
         {/* 2-Column Grid: Info & Form */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
-          
+
           {/* Left: Contact Info */}
           <div className="lg:col-span-5 space-y-8">
             <div className="bg-white p-6 sm:p-8 border border-gray-200/80 shadow-xs space-y-6">
               <h3 className="text-lg font-medium text-gray-900 border-b border-gray-100 pb-4">
                 Atelier Concierge
               </h3>
-              
+
               <div className="flex items-start gap-4 text-sm">
                 <Mail className="w-4 h-4 text-gray-400 mt-1 shrink-0" />
                 <div>

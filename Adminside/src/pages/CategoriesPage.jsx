@@ -21,7 +21,7 @@ import imgShorts from '../assets/d5173723af181338cd32456aa5ed6c9d81ca8177.png';
 import imgSkirts from '../assets/adfd034fbf26ab4c252909694d39d359abd861fd.png';
 
 export const CategoriesPage = () => {
-  const { navigateTo, categories = [], deleteCategory } = useAdmin();
+  const { navigateTo, categories = [], deleteCategory, setEditingCategory } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItems, setSelectedItems] = useState([]);
 
@@ -57,7 +57,10 @@ export const CategoriesPage = () => {
         {/* Top Right Add Categories Button */}
         <button
           type="button"
-          onClick={() => navigateTo('add-category')}
+          onClick={() => {
+            if (setEditingCategory) setEditingCategory(null);
+            navigateTo('add-category');
+          }}
           className="h-[52px] px-6 rounded-[42px] bg-[#1B1B1B] hover:bg-black active:scale-[0.98] text-white flex items-center gap-2 cursor-pointer transition-all shadow-xs"
         >
           <Plus className="w-5 h-5 text-white" strokeWidth={2.2} />
@@ -177,7 +180,10 @@ export const CategoriesPage = () => {
                       <div className="flex items-center justify-center gap-2">
                         <button
                           type="button"
-                          onClick={() => navigateTo('add-category')}
+                          onClick={() => {
+                            if (setEditingCategory) setEditingCategory(cat.raw || cat);
+                            navigateTo('add-category');
+                          }}
                           className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent"
                           title="Edit Category"
                         >

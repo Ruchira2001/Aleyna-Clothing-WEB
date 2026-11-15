@@ -39,30 +39,63 @@ export const AdminProvider = ({ children }) => {
   });
 
   // Real-time Data States
-  const [products, setProducts] = useState([
-    { id: 1, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropFrontImg },
-    { id: 2, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropBackImg },
-    { id: 3, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropFrontImg },
-    { id: 4, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropBackImg },
-    { id: 5, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropFrontImg },
-    { id: 6, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropBackImg },
-  ]);
+  const [products, setProducts] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aleyna_admin_products');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.warn('Error reading cached admin products:', e);
+    }
+    return [
+      { id: 1, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropFrontImg },
+      { id: 2, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropBackImg },
+      { id: 3, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropFrontImg },
+      { id: 4, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropBackImg },
+      { id: 5, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropFrontImg },
+      { id: 6, name: 'Black Satin Lace-up Crop Top', category: 'Tops', status: 'Active', price: 'Rs.6500', inventory: '12 Left', image: cropBackImg },
+    ];
+  });
 
-  const [categories, setCategories] = useState([
-    { id: 1, name: 'Tops', description: 'Lace-up crop tops, linen shirts, lightweight knits, and silk camisoles.', status: 'Active', inventory: '12 Products', image: imgTops },
-    { id: 2, name: 'Dresses', description: 'Flowing maxi dresses, fitted midis, effortless minis.', status: 'Active', inventory: '12 Products', image: imgDresses },
-    { id: 3, name: 'Mini Dresses', description: 'Flirty silhouettes, fitted minis, soft fabrics.', status: 'Active', inventory: '12 Products', image: imgMiniDresses },
-    { id: 4, name: 'Pants', description: 'Tailored trousers, wide-leg pants, relaxed fits.', status: 'Active', inventory: '12 Products', image: imgPants },
-    { id: 5, name: 'Shorts', description: 'Tailored shorts, relaxed linen styles, high-waisted fits.', status: 'Active', inventory: '12 Products', image: imgShorts },
-    { id: 6, name: 'Skirts', description: 'Mini skirts, flowing midis, tailored silhouettes.', status: 'Active', inventory: '12 Products', image: imgSkirts }
-  ]);
+  const [categories, setCategories] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aleyna_admin_categories');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.warn('Error reading cached admin categories:', e);
+    }
+    return [
+      { id: 1, name: 'Tops', description: 'Lace-up crop tops, linen shirts, lightweight knits, and silk camisoles.', status: 'Active', inventory: '12 Products', image: imgTops },
+      { id: 2, name: 'Dresses', description: 'Flowing maxi dresses, fitted midis, effortless minis.', status: 'Active', inventory: '12 Products', image: imgDresses },
+      { id: 3, name: 'Mini Dresses', description: 'Flirty silhouettes, fitted minis, soft fabrics.', status: 'Active', inventory: '12 Products', image: imgMiniDresses },
+      { id: 4, name: 'Pants', description: 'Tailored trousers, wide-leg pants, relaxed fits.', status: 'Active', inventory: '12 Products', image: imgPants },
+      { id: 5, name: 'Shorts', description: 'Tailored shorts, relaxed linen styles, high-waisted fits.', status: 'Active', inventory: '12 Products', image: imgShorts },
+      { id: 6, name: 'Skirts', description: 'Mini skirts, flowing midis, tailored silhouettes.', status: 'Active', inventory: '12 Products', image: imgSkirts }
+    ];
+  });
 
-  const [collections, setCollections] = useState([
-    { id: 1, name: 'New Arrivals', description: 'The latest seasonal drops featuring newly arrived fabrics', status: 'Active', inventory: '28 Products', image: imgNewArrivals },
-    { id: 2, name: 'Workwear', description: 'Structured blazers, custom waistcoats, and elegant trousers', status: 'Active', inventory: '28 Products', image: imgWorkwear },
-    { id: 3, name: 'Summer 26', description: 'Preview collection containing luxury satin slip gowns', status: 'Drafts', inventory: '28 Products', image: imgSummer },
-    { id: 4, name: 'Essentials', description: 'Timeless, foundation layer pieces designed with ecological linen', status: 'Active', inventory: '34 Products', image: imgEssentials }
-  ]);
+  const [collections, setCollections] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aleyna_admin_collections');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.warn('Error reading cached admin collections:', e);
+    }
+    return [
+      { id: 1, name: 'New Arrivals', description: 'The latest seasonal drops featuring newly arrived fabrics', status: 'Active', inventory: '28 Products', image: imgNewArrivals },
+      { id: 2, name: 'Workwear', description: 'Structured blazers, custom waistcoats, and elegant trousers', status: 'Active', inventory: '28 Products', image: imgWorkwear },
+      { id: 3, name: 'Summer 26', description: 'Preview collection containing luxury satin slip gowns', status: 'Drafts', inventory: '28 Products', image: imgSummer },
+      { id: 4, name: 'Essentials', description: 'Timeless, foundation layer pieces designed with ecological linen', status: 'Active', inventory: '34 Products', image: imgEssentials }
+    ];
+  });
 
   const [orders, setOrders] = useState([
     { id: 'AL11025', customer: 'Vinod Canda', date: '20 Nov 2026', items: '2 Items', total: 'Rs.12,400', payment: 'Paid', status: 'Shipped' },
@@ -88,6 +121,9 @@ export const AdminProvider = ({ children }) => {
 
   const [selectedOrderId, setSelectedOrderId] = useState('AL11025');
   const [selectedReturnId, setSelectedReturnId] = useState('RT11025');
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [editingCollection, setEditingCollection] = useState(null);
 
   // Load live data from Backend API
   const refreshData = useCallback(async () => {
@@ -102,20 +138,26 @@ export const AdminProvider = ({ children }) => {
       ]);
 
       if (prodsRes.status === 'fulfilled' && prodsRes.value?.success && prodsRes.value.products?.length) {
-        setProducts(prodsRes.value.products.map(p => ({
+        const mappedProducts = prodsRes.value.products.map(p => ({
           id: p._id || p.id,
           name: p.name,
           category: p.category,
           status: p.status || 'Active',
-          price: p.formattedPrice || `Rs.${p.price}`,
-          inventory: `${p.inventory || 12} Left`,
+          price: p.price !== undefined ? (String(p.price).startsWith('Rs.') ? p.price : `Rs.${p.price}`) : (p.formattedPrice || 'Rs.6500'),
+          inventory: `${p.inventory !== undefined ? p.inventory : 12} Left`,
           image: p.images?.[0] ? (p.images[0].startsWith('/uploads') ? `http://localhost:5000${p.images[0]}` : p.images[0]) : cropFrontImg,
           raw: p
-        })));
+        }));
+        setProducts(mappedProducts);
+        try {
+          localStorage.setItem('aleyna_admin_products', JSON.stringify(mappedProducts));
+        } catch (e) {
+          console.warn('Failed to cache admin products:', e);
+        }
       }
 
       if (catsRes.status === 'fulfilled' && catsRes.value?.success && catsRes.value.categories?.length) {
-        setCategories(catsRes.value.categories.map(c => ({
+        const mappedCategories = catsRes.value.categories.map(c => ({
           id: c._id || c.id,
           name: c.name,
           description: c.description,
@@ -123,11 +165,17 @@ export const AdminProvider = ({ children }) => {
           inventory: `${c.productCount || 0} Products`,
           image: c.image ? (c.image.startsWith('/uploads') ? `http://localhost:5000${c.image}` : c.image) : imgTops,
           raw: c
-        })));
+        }));
+        setCategories(mappedCategories);
+        try {
+          localStorage.setItem('aleyna_admin_categories', JSON.stringify(mappedCategories));
+        } catch (e) {
+          console.warn('Failed to cache admin categories:', e);
+        }
       }
 
       if (colsRes.status === 'fulfilled' && colsRes.value?.success && colsRes.value.collections?.length) {
-        setCollections(colsRes.value.collections.map(col => ({
+        const mappedCollections = colsRes.value.collections.map(col => ({
           id: col._id || col.id,
           name: col.name,
           description: col.description,
@@ -135,7 +183,13 @@ export const AdminProvider = ({ children }) => {
           inventory: `${col.productCount || 0} Products`,
           image: col.image ? (col.image.startsWith('/uploads') ? `http://localhost:5000${col.image}` : col.image) : imgNewArrivals,
           raw: col
-        })));
+        }));
+        setCollections(mappedCollections);
+        try {
+          localStorage.setItem('aleyna_admin_collections', JSON.stringify(mappedCollections));
+        } catch (e) {
+          console.warn('Failed to cache admin collections:', e);
+        }
       }
 
       if (ordsRes.status === 'fulfilled' && ordsRes.value?.success && ordsRes.value.orders?.length) {
@@ -186,10 +240,10 @@ export const AdminProvider = ({ children }) => {
     socket.on('collections:changed', handleCollections);
     socket.on('dashboard:changed', handleDashboard);
 
-    // Fallback polling interval every 5 seconds
+    // Fallback polling interval every 30 seconds
     const interval = setInterval(() => {
       refreshData();
-    }, 5000);
+    }, 30000);
 
     return () => {
       socket.off('orders:changed', handleOrders);
@@ -288,6 +342,60 @@ export const AdminProvider = ({ children }) => {
     return newP;
   };
 
+  const updateProduct = async (id, productData) => {
+    // 1. Immediately update local state & localStorage
+    setProducts(prev => {
+      const updated = prev.map(p => {
+        if (p.id === id || String(p.id) === String(id) || (p.raw && (p.raw._id === id || p.raw.id === id || String(p.raw._id) === String(id)))) {
+          const updatedRaw = {
+            ...(p.raw || {}),
+            ...productData,
+            name: productData.title || productData.name || p.name,
+            details: {
+              ...((p.raw && p.raw.details) || {}),
+              ...(productData.details || {}),
+              material: productData.material || (p.raw && p.raw.details && p.raw.details.material),
+              weight: productData.weight || (p.raw && p.raw.details && p.raw.details.weight),
+              modelInfo: productData.modelStats || productData.modelInfo || (p.raw && p.raw.details && p.raw.details.modelInfo),
+              delivery: productData.delivery || (p.raw && p.raw.details && p.raw.details.delivery),
+              productCode: productData.productCode || productData.code || (p.raw && p.raw.details && p.raw.details.productCode)
+            },
+            care: productData.careInstructions || productData.care || (p.raw && p.raw.care),
+            shipping: productData.shippingReturns || productData.shipping || (p.raw && p.raw.shipping)
+          };
+          return {
+            ...p,
+            name: productData.title || productData.name || p.name,
+            category: productData.category || p.category,
+            status: productData.status || p.status,
+            price: productData.price !== undefined ? (String(productData.price).startsWith('Rs.') ? productData.price : `Rs.${productData.price}`) : p.price,
+            inventory: productData.inventory !== undefined ? `${productData.inventory} Left` : p.inventory,
+            image: productData.image || p.image,
+            raw: updatedRaw
+          };
+        }
+        return p;
+      });
+      try {
+        localStorage.setItem('aleyna_admin_products', JSON.stringify(updated));
+      } catch (e) {
+        console.warn('Cache products error:', e);
+      }
+      return updated;
+    });
+
+    // 2. Persist to API
+    try {
+      const res = await adminApi.updateProduct(id, productData);
+      if (res && res.success) {
+        await refreshData();
+        return res.product;
+      }
+    } catch (e) {
+      console.warn('Update product backend warning:', e);
+    }
+  };
+
   const deleteProduct = async (id) => {
     try {
       await adminApi.deleteProduct(id);
@@ -295,7 +403,15 @@ export const AdminProvider = ({ children }) => {
     } catch (e) {
       console.warn('Delete product backend warning:', e);
     }
-    setProducts(prev => prev.filter(p => p.id !== id));
+    setProducts(prev => {
+      const remaining = prev.filter(p => p.id !== id && (!p.raw || (p.raw._id !== id && p.raw.id !== id)));
+      try {
+        localStorage.setItem('aleyna_admin_products', JSON.stringify(remaining));
+      } catch (e) {
+        console.warn('Cache error:', e);
+      }
+      return remaining;
+    });
   };
 
   const bulkDeleteProducts = async (ids) => {
@@ -305,7 +421,15 @@ export const AdminProvider = ({ children }) => {
     } catch (e) {
       console.warn('Bulk delete backend warning:', e);
     }
-    setProducts(prev => prev.filter(p => !ids.includes(p.id)));
+    setProducts(prev => {
+      const remaining = prev.filter(p => !ids.includes(p.id) && (!p.raw || (!ids.includes(p.raw._id) && !ids.includes(p.raw.id))));
+      try {
+        localStorage.setItem('aleyna_admin_products', JSON.stringify(remaining));
+      } catch (e) {
+        console.warn('Cache error:', e);
+      }
+      return remaining;
+    });
   };
 
   const addCategory = async (categoryData) => {
@@ -329,6 +453,32 @@ export const AdminProvider = ({ children }) => {
     };
     setCategories(prev => [newC, ...prev]);
     return newC;
+  };
+
+  const updateCategory = async (id, categoryData) => {
+    try {
+      const res = await adminApi.updateCategory(id, categoryData);
+      if (res && res.success) {
+        await refreshData();
+        return res.category;
+      }
+    } catch (e) {
+      console.warn('Update category backend warning:', e);
+    }
+
+    setCategories(prev => prev.map(c => {
+      if (c.id === id || String(c.id) === String(id) || (c.raw && (c.raw._id === id || c.raw.id === id || String(c.raw._id) === String(id)))) {
+        return {
+          ...c,
+          name: categoryData.categoryName || categoryData.name || c.name,
+          description: categoryData.description || c.description,
+          status: categoryData.status || c.status,
+          image: categoryData.image || c.image,
+          raw: { ...(c.raw || {}), ...categoryData, name: categoryData.categoryName || categoryData.name || c.name }
+        };
+      }
+      return c;
+    }));
   };
 
   const deleteCategory = async (id) => {
@@ -362,6 +512,32 @@ export const AdminProvider = ({ children }) => {
     };
     setCollections(prev => [newCol, ...prev]);
     return newCol;
+  };
+
+  const updateCollection = async (id, collectionData) => {
+    try {
+      const res = await adminApi.updateCollection(id, collectionData);
+      if (res && res.success) {
+        await refreshData();
+        return res.collection;
+      }
+    } catch (e) {
+      console.warn('Update collection backend warning:', e);
+    }
+
+    setCollections(prev => prev.map(col => {
+      if (col.id === id || String(col.id) === String(id) || (col.raw && (col.raw._id === id || col.raw.id === id || String(col.raw._id) === String(id)))) {
+        return {
+          ...col,
+          name: collectionData.collectionName || collectionData.name || col.name,
+          description: collectionData.description || col.description,
+          status: collectionData.status || col.status,
+          image: collectionData.image || col.image,
+          raw: { ...(col.raw || {}), ...collectionData, name: collectionData.collectionName || collectionData.name || col.name }
+        };
+      }
+      return col;
+    }));
   };
 
   const deleteCollection = async (id) => {
@@ -427,12 +603,21 @@ export const AdminProvider = ({ children }) => {
         setSelectedOrderId,
         selectedReturnId,
         setSelectedReturnId,
+        editingProduct,
+        setEditingProduct,
+        editingCategory,
+        setEditingCategory,
+        editingCollection,
+        setEditingCollection,
         addProduct,
+        updateProduct,
         deleteProduct,
         bulkDeleteProducts,
         addCategory,
+        updateCategory,
         deleteCategory,
         addCollection,
+        updateCollection,
         deleteCollection,
         updateOrderStatus,
         updateDeliveryTracking,

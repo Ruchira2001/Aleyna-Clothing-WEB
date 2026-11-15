@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Category = require('../models/Category');
 
 // @desc    Get all categories
@@ -118,16 +119,38 @@ exports.createCategory = async (req, res, next) => {
 exports.updateCategory = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const category = await Category.findByIdAndUpdate(id, req.body, {
-      new: true,
-      runValidators: true
-    });
+    const updateData = { ...req.body };
+    if (updateData.categoryName && !updateData.name) {
+      updateData.name = updateData.categoryName;
+    }
+    const catName = updateData.name;
+
+    let category = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      category = await Category.findById(id);
+    }
+    if (!category && catName) {
+      category = await Category.findOne({ name: new RegExp(`^${catName}$`, 'i') });
+    }
 
     if (!category) {
-      return res.status(404).json({
-        success: false,
-        message: 'Category not found'
+      category = await Category.create({
+        name: catName || `Category ${id}`,
+        description: updateData.description || '',
+        status: updateData.status || 'Active',
+        displayOrder: updateData.displayOrder || '01',
+        image: updateData.image || ''
       });
+    } else {
+      category = await Category.findByIdAndUpdate(category._id, updateData, {
+        new: true,
+        runValidators: true
+      });
+    }
+
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('categories:changed', { action: 'updated', category });
     }
 
     res.status(200).json({
@@ -146,13 +169,12 @@ exports.updateCategory = async (req, res, next) => {
 exports.deleteCategory = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const category = await Category.findByIdAndDelete(id);
-
+    let category = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      category = await Category.findByIdAndDelete(id);
+    }
     if (!category) {
-      return res.status(404).json({
-        success: false,
-        message: 'Category not found'
-      });
+      category = await Category.findOneAndDelete({ $or: [{ name: id }, { name: new RegExp(`^${id}$`, 'i') }] });
     }
 
     // Real-Time Socket Broadcast

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useAdmin } from '../context/AdminContext';
 import { 
   Upload, 
@@ -13,8 +13,9 @@ import cropFrontImg from '../assets/black-satin-crop-front.png';
 import cropBackImg from '../assets/black-satin-crop-back.png';
 
 export const AddProductPage = () => {
-  const { navigateTo, addProduct } = useAdmin();
+  const { navigateTo, addProduct, updateProduct, editingProduct, setEditingProduct, categories = [], collections = [] } = useAdmin();
   const fileInputRef = useRef(null);
+  const initializedIdRef = useRef(null);
 
   // Form State
   const [title, setTitle] = useState('');
@@ -50,6 +51,54 @@ export const AddProductPage = () => {
     'L-Black': 5
   });
 
+  useEffect(() => {
+    const currentId = editingProduct ? (editingProduct._id || editingProduct.id) : null;
+    if (editingProduct && initializedIdRef.current !== currentId) {
+      initializedIdRef.current = currentId;
+      setTitle(editingProduct.name || editingProduct.title || '');
+      setDescription(editingProduct.description || '');
+      setPrice(editingProduct.price ? String(editingProduct.price).replace(/[^0-9.]/g, '') : '');
+      setCost(editingProduct.cost ? String(editingProduct.cost).replace(/[^0-9.]/g, '') : (editingProduct.costPrice || ''));
+      setDiscount(editingProduct.discount ? String(editingProduct.discount).replace(/[^0-9.]/g, '') : (editingProduct.discountPercentage || ''));
+      setProductCode(editingProduct.code || editingProduct.productCode || editingProduct.details?.productCode || 'ALY-TOP-0001');
+      setMaterial(editingProduct.material || editingProduct.details?.material || '100% Premium Silk');
+      setWeight(editingProduct.weight || editingProduct.details?.weight || '150g');
+      setModelStats(editingProduct.modelStats || editingProduct.details?.modelInfo || 'model is 175cm wearing S');
+      setDelivery(editingProduct.delivery || editingProduct.details?.delivery || 'Rs.350');
+      setCareInstructions(editingProduct.care || editingProduct.careInstructions || 'Dry clean .........');
+      setShippingReturns(editingProduct.shipping || editingProduct.shippingReturns || '1 to 2 day delivery within colombo only.');
+      setStatus(editingProduct.status || 'Active');
+      
+      const matchedCat = categories.find(c => c.name.toLowerCase() === (editingProduct.category || '').toLowerCase());
+      setCategory(matchedCat ? matchedCat.name : (editingProduct.category || 'Tops'));
+
+      const matchedCol = collections.find(c => c.name.toLowerCase() === (editingProduct.collectionName || editingProduct.collection || '').toLowerCase());
+      setCollection(matchedCol ? matchedCol.name : (editingProduct.collectionName || editingProduct.collection || 'New Arrivals'));
+
+      setTags(Array.isArray(editingProduct.tags) ? editingProduct.tags.join(', ') : (editingProduct.tags || 'Western, Satin, Crops'));
+      const rawImg = editingProduct.image || (Array.isArray(editingProduct.images) ? editingProduct.images[0] : null);
+      setUploadedImage(rawImg ? (rawImg.startsWith('/uploads') ? `http://localhost:5000${rawImg}` : rawImg) : null);
+
+      if (Array.isArray(editingProduct.sizes) && editingProduct.sizes.length) {
+        setSelectedSizes(editingProduct.sizes);
+      }
+      if (Array.isArray(editingProduct.colors) && editingProduct.colors.length) {
+        setSelectedColors(editingProduct.colors.map(c => typeof c === 'object' ? c.name : c));
+      }
+      if (editingProduct.stockQuantities && Object.keys(editingProduct.stockQuantities).length) {
+        setStockQuantities(editingProduct.stockQuantities);
+      }
+    } else if (!editingProduct && initializedIdRef.current !== 'new') {
+      initializedIdRef.current = 'new';
+      setTitle('');
+      setDescription('');
+      setPrice('');
+      setCost('');
+      setDiscount('');
+      setUploadedImage(null);
+    }
+  }, [editingProduct, categories, collections]);
+
   const handleImageChange = (e) => {
     const file = e.target.files && e.target.files[0];
     if (file) {
@@ -61,39 +110,71 @@ export const AddProductPage = () => {
     }
   };
 
-  const handleAddProduct = async (e) => {
+  const handleSaveProduct = async (e) => {
     e.preventDefault();
     if (!title.trim()) {
       return;
     }
-    if (addProduct) {
-      await addProduct({
-        title,
-        description,
-        price,
-        cost,
-        discount,
+    const numericPrice = price ? (typeof price === 'string' ? parseFloat(price.replace(/[^0-9.]/g, '')) || 0 : price) : 0;
+    const numericCost = cost ? (typeof cost === 'string' ? parseFloat(cost.replace(/[^0-9.]/g, '')) || 0 : cost) : 0;
+    const numericDiscount = discount ? (typeof discount === 'string' ? parseFloat(discount.replace(/[^0-9.]/g, '')) || 0 : discount) : 0;
+    const totalInventory = Object.values(stockQuantities).reduce((acc, curr) => acc + Number(curr || 0), 0) || 12;
+
+    const cleanImage = uploadedImage ? (uploadedImage.startsWith('http://localhost:5000/uploads') ? uploadedImage.replace('http://localhost:5000', '') : uploadedImage) : null;
+
+    const productPayload = {
+      title,
+      name: title,
+      description,
+      price: numericPrice,
+      cost: numericCost,
+      discount: numericDiscount,
+      productCode,
+      code: productCode,
+      material,
+      weight,
+      modelStats,
+      delivery,
+      careInstructions,
+      care: careInstructions,
+      shippingReturns,
+      shipping: shippingReturns,
+      details: {
         productCode,
         material,
         weight,
-        modelStats,
-        delivery,
-        careInstructions,
-        shippingReturns,
-        status,
-        category,
-        collection,
-        tags,
-        image: uploadedImage,
-        sizes: selectedSizes,
-        colors: selectedColors,
-        stockQuantities
-      });
+        modelInfo: modelStats,
+        delivery
+      },
+      status,
+      category,
+      collection,
+      collectionName: collection,
+      tags,
+      image: cleanImage,
+      images: cleanImage ? [cleanImage] : [],
+      sizes: selectedSizes,
+      colors: selectedColors,
+      stockQuantities,
+      inventory: totalInventory
+    };
+
+    if (editingProduct) {
+      const editId = editingProduct._id || editingProduct.id;
+      if (updateProduct) {
+        await updateProduct(editId, productPayload);
+      }
+    } else {
+      if (addProduct) {
+        await addProduct(productPayload);
+      }
     }
+    if (setEditingProduct) setEditingProduct(null);
     navigateTo('products');
   };
 
   const handleDiscard = () => {
+    if (setEditingProduct) setEditingProduct(null);
     navigateTo('products');
   };
 
@@ -112,7 +193,7 @@ export const AddProductPage = () => {
       <div className="w-full bg-white sticky top-0 z-20 px-8 sm:px-12 pt-8 pb-4 border-b border-[#EEEEEE]">
         <div className="flex items-center justify-between">
           <h1 className="text-[24px] font-medium text-[#000000] tracking-[-0.05em] leading-none m-0">
-            Add Products
+            {editingProduct ? 'Edit Product' : 'Add Products'}
           </h1>
 
           <div className="flex items-center gap-4">
@@ -126,14 +207,14 @@ export const AddProductPage = () => {
               Discard
             </button>
 
-            {/* Add Button (width: 140px, height: 51px, rounded: 88px, background: #1B1B1B) */}
+            {/* Add / Save Changes Button (width: 140px, height: 51px, rounded: 88px, background: #1B1B1B) */}
             <button
               type="button"
-              onClick={handleAddProduct}
+              onClick={handleSaveProduct}
               className="w-[140px] h-[51px] rounded-[88px] bg-[#1B1B1B] hover:bg-black active:scale-[0.98] flex items-center justify-center cursor-pointer transition-all text-white text-[16px] font-normal tracking-[-0.05em] shadow-xs"
               style={{ width: '140px', height: '51px' }}
             >
-              Add
+              {editingProduct ? 'Save Changes' : 'Add'}
             </button>
           </div>
         </div>
@@ -556,6 +637,7 @@ export const AddProductPage = () => {
                   onChange={(e) => setStatus(e.target.value)}
                   className="w-full h-[48px] px-6 pr-10 rounded-[35px] border border-[#EEEEEE] text-[14px] text-[#111111] tracking-[-0.05em] bg-white focus:outline-none appearance-none cursor-pointer"
                 >
+                  <option value="Active">Active</option>
                   <option value="Published">Published</option>
                   <option value="Draft">Draft</option>
                   <option value="Archived">Archived</option>
@@ -584,10 +666,12 @@ export const AddProductPage = () => {
                   onChange={(e) => setCategory(e.target.value)}
                   className="w-full h-[48px] px-6 pr-10 rounded-[35px] border border-[#EEEEEE] text-[14px] text-[#111111] tracking-[-0.05em] bg-white focus:outline-none appearance-none cursor-pointer"
                 >
-                  <option value="Tops">Tops</option>
-                  <option value="Dresses">Dresses</option>
-                  <option value="Skirts">Skirts</option>
-                  <option value="Pants">Pants</option>
+                  {categories.map((c) => (
+                    <option key={c.id || c.name} value={c.name}>{c.name}</option>
+                  ))}
+                  {!categories.some(c => c.name.toLowerCase() === (category || '').toLowerCase()) && category && (
+                    <option value={category}>{category}</option>
+                  )}
                 </select>
                 <ChevronDown className="w-4 h-4 text-[#7F7E83] absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
@@ -604,9 +688,12 @@ export const AddProductPage = () => {
                   onChange={(e) => setCollection(e.target.value)}
                   className="w-full h-[48px] px-6 pr-10 rounded-[35px] border border-[#EEEEEE] text-[14px] text-[#111111] tracking-[-0.05em] bg-white focus:outline-none appearance-none cursor-pointer"
                 >
-                  <option value="207 Summer Mood">207 Summer Mood</option>
-                  <option value="Signature Workwear">Signature Workwear</option>
-                  <option value="Autumn Luxury">Autumn Luxury</option>
+                  {collections.map((col) => (
+                    <option key={col.id || col.name} value={col.name}>{col.name}</option>
+                  ))}
+                  {!collections.some(col => col.name.toLowerCase() === (collection || '').toLowerCase()) && collection && (
+                    <option value={collection}>{collection}</option>
+                  )}
                 </select>
                 <ChevronDown className="w-4 h-4 text-[#7F7E83] absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>

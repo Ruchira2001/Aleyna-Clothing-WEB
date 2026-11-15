@@ -1,16 +1,32 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useAdmin } from '../context/AdminContext';
 import { Upload, ChevronDown, X } from 'lucide-react';
 
 export const AddCategoryPage = () => {
-  const { navigateTo, addCategory } = useAdmin();
+  const { navigateTo, addCategory, updateCategory, editingCategory, setEditingCategory } = useAdmin();
   const fileInputRef = useRef(null);
 
-  const [categoryName, setCategoryName] = useState('Resort Knitwear');
-  const [description, setDescription] = useState('Category Description');
+  const [categoryName, setCategoryName] = useState('');
+  const [description, setDescription] = useState('');
   const [status, setStatus] = useState('Active');
-  const [displayOrder, setDisplayOrder] = useState('06');
+  const [displayOrder, setDisplayOrder] = useState('01');
   const [uploadedImage, setUploadedImage] = useState(null);
+
+  useEffect(() => {
+    if (editingCategory) {
+      setCategoryName(editingCategory.name || editingCategory.categoryName || '');
+      setDescription(editingCategory.description || '');
+      setStatus(editingCategory.status || 'Active');
+      setDisplayOrder(editingCategory.displayOrder || '01');
+      setUploadedImage(editingCategory.image || null);
+    } else {
+      setCategoryName('');
+      setDescription('');
+      setStatus('Active');
+      setDisplayOrder('01');
+      setUploadedImage(null);
+    }
+  }, [editingCategory]);
 
   const handleImageChange = (e) => {
     const file = e.target.files && e.target.files[0];
@@ -28,19 +44,31 @@ export const AddCategoryPage = () => {
     if (!categoryName.trim()) {
       return;
     }
-    if (addCategory) {
-      await addCategory({
-        categoryName,
-        description,
-        status,
-        displayOrder,
-        image: uploadedImage
-      });
+    const payload = {
+      categoryName,
+      name: categoryName,
+      description,
+      status,
+      displayOrder,
+      image: uploadedImage
+    };
+
+    if (editingCategory) {
+      const editId = editingCategory._id || editingCategory.id;
+      if (updateCategory) {
+        await updateCategory(editId, payload);
+      }
+    } else {
+      if (addCategory) {
+        await addCategory(payload);
+      }
     }
+    if (setEditingCategory) setEditingCategory(null);
     navigateTo('categories');
   };
 
   const handleDiscard = () => {
+    if (setEditingCategory) setEditingCategory(null);
     navigateTo('categories');
   };
 
@@ -52,7 +80,7 @@ export const AddCategoryPage = () => {
       <div className="w-full bg-white sticky top-0 z-20 px-8 sm:px-12 pt-8 pb-4 border-b border-[#EEEEEE]">
         <div className="flex items-center justify-between">
           <h1 className="text-[24px] font-medium text-[#000000] tracking-[-0.05em] leading-none m-0">
-            Add New Category
+            {editingCategory ? 'Edit Category' : 'Add New Category'}
           </h1>
 
           <div className="flex items-center gap-4">
@@ -66,14 +94,14 @@ export const AddCategoryPage = () => {
               Discard
             </button>
 
-            {/* Add */}
+            {/* Save / Add */}
             <button
               type="button"
               onClick={handleSave}
               className="w-[140px] h-[51px] rounded-[88px] bg-[#1B1B1B] hover:bg-black active:scale-[0.98] flex items-center justify-center cursor-pointer transition-all text-white text-[16px] font-normal tracking-[-0.05em] shadow-xs"
               style={{ width: '140px', height: '51px' }}
             >
-              Add
+              {editingCategory ? 'Save Changes' : 'Add'}
             </button>
           </div>
         </div>

@@ -1,17 +1,31 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useAdmin } from '../context/AdminContext';
 import { Upload, ChevronDown, Plus, MoreHorizontal, X } from 'lucide-react';
 import cropFrontImg from '../assets/black-satin-crop-front.png';
 import cropBackImg from '../assets/black-satin-crop-back.png';
 
 export const AddCollectionPage = () => {
-  const { navigateTo, addCollection } = useAdmin();
+  const { navigateTo, addCollection, updateCollection, editingCollection, setEditingCollection } = useAdmin();
   const fileInputRef = useRef(null);
 
-  const [collectionName, setCollectionName] = useState('Resort Knitwear');
-  const [description, setDescription] = useState('Collection Description');
+  const [collectionName, setCollectionName] = useState('');
+  const [description, setDescription] = useState('');
   const [status, setStatus] = useState('Active');
   const [uploadedImage, setUploadedImage] = useState(null);
+
+  useEffect(() => {
+    if (editingCollection) {
+      setCollectionName(editingCollection.name || editingCollection.collectionName || '');
+      setDescription(editingCollection.description || '');
+      setStatus(editingCollection.status || 'Active');
+      setUploadedImage(editingCollection.image || null);
+    } else {
+      setCollectionName('');
+      setDescription('');
+      setStatus('Active');
+      setUploadedImage(null);
+    }
+  }, [editingCollection]);
 
   const handleImageChange = (e) => {
     const file = e.target.files && e.target.files[0];
@@ -29,18 +43,30 @@ export const AddCollectionPage = () => {
     if (!collectionName.trim()) {
       return;
     }
-    if (addCollection) {
-      await addCollection({
-        collectionName,
-        description,
-        status,
-        image: uploadedImage
-      });
+    const payload = {
+      collectionName,
+      name: collectionName,
+      description,
+      status,
+      image: uploadedImage
+    };
+
+    if (editingCollection) {
+      const editId = editingCollection._id || editingCollection.id;
+      if (updateCollection) {
+        await updateCollection(editId, payload);
+      }
+    } else {
+      if (addCollection) {
+        await addCollection(payload);
+      }
     }
+    if (setEditingCollection) setEditingCollection(null);
     navigateTo('collections');
   };
 
   const handleDiscard = () => {
+    if (setEditingCollection) setEditingCollection(null);
     navigateTo('collections');
   };
 
@@ -52,7 +78,7 @@ export const AddCollectionPage = () => {
       <div className="w-full bg-white sticky top-0 z-20 px-8 sm:px-12 pt-8 pb-4 border-b border-[#EEEEEE]">
         <div className="flex items-center justify-between">
           <h1 className="text-[24px] font-medium text-[#000000] tracking-[-0.05em] leading-none m-0">
-            Add New Collections
+            {editingCollection ? 'Edit Collection' : 'Add New Collections'}
           </h1>
 
           <div className="flex items-center gap-4">
@@ -66,14 +92,14 @@ export const AddCollectionPage = () => {
               Discard
             </button>
 
-            {/* Add */}
+            {/* Save / Add */}
             <button
               type="button"
               onClick={handleSave}
               className="w-[140px] h-[51px] rounded-[88px] bg-[#1B1B1B] hover:bg-black active:scale-[0.98] flex items-center justify-center cursor-pointer transition-all text-white text-[16px] font-normal tracking-[-0.05em] shadow-xs"
               style={{ width: '140px', height: '51px' }}
             >
-              Add
+              {editingCollection ? 'Save Changes' : 'Add'}
             </button>
           </div>
         </div>

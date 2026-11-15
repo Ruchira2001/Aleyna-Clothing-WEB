@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Collection = require('../models/Collection');
 
 // @desc    Get all collections
@@ -117,16 +118,37 @@ exports.createCollection = async (req, res, next) => {
 exports.updateCollection = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const collection = await Collection.findByIdAndUpdate(id, req.body, {
-      new: true,
-      runValidators: true
-    });
+    const updateData = { ...req.body };
+    if (updateData.collectionName && !updateData.name) {
+      updateData.name = updateData.collectionName;
+    }
+    const colName = updateData.name;
+
+    let collection = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      collection = await Collection.findById(id);
+    }
+    if (!collection && colName) {
+      collection = await Collection.findOne({ name: new RegExp(`^${colName}$`, 'i') });
+    }
 
     if (!collection) {
-      return res.status(404).json({
-        success: false,
-        message: 'Collection not found'
+      collection = await Collection.create({
+        name: colName || `Collection ${id}`,
+        description: updateData.description || '',
+        status: updateData.status || 'Active',
+        image: updateData.image || ''
       });
+    } else {
+      collection = await Collection.findByIdAndUpdate(collection._id, updateData, {
+        new: true,
+        runValidators: true
+      });
+    }
+
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('collections:changed', { action: 'updated', collection });
     }
 
     res.status(200).json({
@@ -145,13 +167,12 @@ exports.updateCollection = async (req, res, next) => {
 exports.deleteCollection = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const collection = await Collection.findByIdAndDelete(id);
-
+    let collection = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      collection = await Collection.findByIdAndDelete(id);
+    }
     if (!collection) {
-      return res.status(404).json({
-        success: false,
-        message: 'Collection not found'
-      });
+      collection = await Collection.findOneAndDelete({ $or: [{ name: id }, { name: new RegExp(`^${id}$`, 'i') }] });
     }
 
     // Real-Time Socket Broadcast
