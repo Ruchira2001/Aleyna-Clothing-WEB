@@ -9,31 +9,43 @@ export const LoginPage = () => {
   const { navigateTo, setCurrentUser } = useCart();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    setErrorMsg('');
+
+    if (!email.trim() || !password) {
+      setErrorMsg('Please enter both email and password.');
+      return;
+    }
+
+    setLoading(true);
     try {
-      const res = await customerApi.login(email || 'vinodchand@gmail.com', password || 'customerpassword123');
+      const res = await customerApi.login(email.trim().toLowerCase(), password);
       if (res && res.success && res.user) {
         if (res.token) localStorage.setItem('aleyna_customer_token', res.token);
-        setCurrentUser(res.user);
+        const userObj = {
+          ...res.user,
+          phone: res.user.phone || '',
+          country: res.user.address?.country || '',
+          city: res.user.address?.city || '',
+          street: res.user.address?.street || '',
+          postalCode: res.user.address?.postalCode || '',
+        };
+        setCurrentUser(userObj);
         navigateTo('account');
         return;
+      } else {
+        setErrorMsg(res?.message || 'Account not found. Please register an account first.');
       }
     } catch (err) {
-      console.warn('Real-time login warning:', err);
+      console.warn('Login request error:', err);
+      setErrorMsg('Cannot sign in. Please verify your email and password or register first.');
+    } finally {
+      setLoading(false);
     }
-    setCurrentUser({
-      firstName: 'Vinod',
-      lastName: 'Canda',
-      email: email || 'vinodchand@gmail.com',
-      phone: '+94 70 232 2222',
-      country: 'Sri Lanka',
-      city: 'Piliyandala',
-      street: 'Piliyandala, 14 kanuwe',
-      postalCode: '12000',
-    });
-    navigateTo('account');
   };
 
   return (
@@ -102,6 +114,12 @@ export const LoginPage = () => {
                 </h2>
 
                 <form onSubmit={handleLogin} className="flex flex-col" style={{ gap: '16px' }}>
+                  {errorMsg && (
+                    <div className="w-full p-3 bg-red-50 border border-red-200 text-red-700 text-[12px]">
+                      {errorMsg}
+                    </div>
+                  )}
+
                   {/* E-Mail input */}
                   <input
                     type="email"
@@ -207,7 +225,8 @@ export const LoginPage = () => {
 
                     <button
                       type="submit"
-                      className="cursor-pointer flex items-center justify-center hover:bg-neutral-800 transition-colors"
+                      disabled={loading}
+                      className="cursor-pointer flex items-center justify-center hover:bg-neutral-800 transition-colors disabled:opacity-60"
                       style={{
                         width: '250px',
                         height: '45px',
@@ -230,7 +249,7 @@ export const LoginPage = () => {
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        Login
+                        {loading ? 'Logging in...' : 'Login'}
                       </span>
                     </button>
                   </div>

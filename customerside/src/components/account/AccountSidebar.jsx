@@ -114,32 +114,13 @@ export const AccountSidebar = ({ activeTab = 'account' }) => {
 
       {/* Bottom session switcher */}
       <div className="pr-12 pt-8">
-        {currentUser ? (
+        {currentUser && (
           <button
             onClick={logout}
             className="cursor-pointer flex items-center gap-2 text-[12px] text-neutral-500 hover:text-black transition-colors pl-4"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Log Out ({currentUser.firstName})</span>
-          </button>
-        ) : (
-          <button
-            onClick={() => {
-              setCurrentUser({
-                firstName: 'Vinod',
-                lastName: 'Canda',
-                email: 'vinodchand@gmail.com',
-                phone: '+94 70 232 2222',
-                country: 'Sri Lanka',
-                city: 'Piliyandala',
-                street: 'Piliyandala, 14 kanuwe',
-                postalCode: '12000',
-              });
-              navigateTo('account');
-            }}
-            className="cursor-pointer text-[11px] text-neutral-400 hover:text-black underline pl-4"
-          >
-            Quick Preview: Switch to Logged In
           </button>
         )}
       </div>

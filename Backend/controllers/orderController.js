@@ -45,21 +45,22 @@ exports.createOrder = async (req, res, next) => {
       ? totalAmount
       : calculatedSubtotal + (shippingCost || 0);
 
+    const customerEmail = (form?.email || req.user?.email || '').trim().toLowerCase();
     const newOrder = await Order.create({
       orderNumber,
       user: req.user ? req.user.id : undefined,
       customer: {
-        firstName: form?.firstName || 'Vinod',
-        lastName: form?.lastName || 'Canda',
-        name: `${form?.firstName || 'Vinod'} ${form?.lastName || 'Canda'}`.trim(),
-        email: form?.email || 'vinodchand@gmail.com',
-        phone: form?.phone || '+94 70 232 2222'
+        firstName: form?.firstName || req.user?.firstName || '',
+        lastName: form?.lastName || req.user?.lastName || '',
+        name: `${form?.firstName || req.user?.firstName || ''} ${form?.lastName || req.user?.lastName || ''}`.trim(),
+        email: customerEmail,
+        phone: form?.phone || req.user?.phone || ''
       },
       shippingAddress: {
-        country: form?.country || 'Sri Lanka',
-        city: form?.city || 'Colombo',
-        street: form?.street || 'Colombo 3, SL',
-        postalCode: form?.postalCode || '12000'
+        country: form?.country || '',
+        city: form?.city || '',
+        street: form?.street || '',
+        postalCode: form?.postalCode || ''
       },
       shippingMethod: shippingMethod || 'standard',
       shippingCost: shippingCost || 0,
@@ -161,19 +162,28 @@ exports.getAllOrders = async (req, res, next) => {
 // @access  Private (or matches email)
 exports.getMyOrders = async (req, res, next) => {
   try {
+    const userEmail = (req.query.email || req.user?.email || '').trim();
+    if (!req.user && !userEmail) {
+      return res.status(200).json({
+        success: true,
+        count: 0,
+        orders: []
+      });
+    }
+
     const query = {};
-    if (req.user) {
+    if (req.user && userEmail) {
       query.$or = [
         { user: req.user.id },
-        { 'customer.email': req.user.email }
+        { 'customer.email': new RegExp(`^${userEmail}$`, 'i') }
       ];
-    } else if (req.query.email) {
-      query['customer.email'] = req.query.email;
+    } else if (req.user) {
+      query.$or = [
+        { user: req.user.id },
+        { 'customer.email': new RegExp(`^${req.user.email}$`, 'i') }
+      ];
     } else {
-      return res.status(400).json({
-        success: false,
-        message: 'User authentication or email query required'
-      });
+      query['customer.email'] = new RegExp(`^${userEmail}$`, 'i');
     }
 
     const orders = await Order.find(query).sort({ createdAt: -1 });

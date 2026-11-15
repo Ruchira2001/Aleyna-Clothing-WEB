@@ -11,14 +11,29 @@ export const RegisterPage = () => {
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleRegister = async (e) => {
     e.preventDefault();
+    setErrorMsg('');
+
+    if (!firstName.trim() || !lastName.trim() || !email.trim() || !password) {
+      setErrorMsg('Please fill in all required fields.');
+      return;
+    }
+
+    if (password.length < 6) {
+      setErrorMsg('Password must be at least 6 characters.');
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await customerApi.register({
-        firstName,
-        lastName,
-        email,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim().toLowerCase(),
         password,
         phone: '',
         country: '',
@@ -39,21 +54,15 @@ export const RegisterPage = () => {
         setCurrentUser(registeredUser);
         navigateTo('account');
         return;
+      } else {
+        setErrorMsg(res?.message || 'Registration failed. An account with this email may already exist.');
       }
     } catch (err) {
       console.warn('Real-time register warning:', err);
+      setErrorMsg('Registration failed. Please check your details and try again.');
+    } finally {
+      setLoading(false);
     }
-    setCurrentUser({
-      firstName,
-      lastName,
-      email,
-      phone: '',
-      country: '',
-      city: '',
-      street: '',
-      postalCode: '',
-    });
-    navigateTo('account');
   };
 
   return (
@@ -121,6 +130,12 @@ export const RegisterPage = () => {
                 </h2>
 
                 <form onSubmit={handleRegister} className="flex flex-col" style={{ gap: '16px' }}>
+                  {errorMsg && (
+                    <div className="w-full p-3 bg-red-50 border border-red-200 text-red-700 text-[12px]">
+                      {errorMsg}
+                    </div>
+                  )}
+
                   {/* First name & Last name row */}
                   <div className="flex items-center justify-between" style={{ width: '516px' }}>
                     <input
@@ -274,7 +289,8 @@ export const RegisterPage = () => {
 
                     <button
                       type="submit"
-                      className="cursor-pointer flex items-center justify-center hover:bg-neutral-800 transition-colors"
+                      disabled={loading}
+                      className="cursor-pointer flex items-center justify-center hover:bg-neutral-800 transition-colors disabled:opacity-60"
                       style={{
                         width: '250px',
                         height: '45px',
@@ -297,7 +313,7 @@ export const RegisterPage = () => {
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        Create an Account
+                        {loading ? 'Creating...' : 'Create an Account'}
                       </span>
                     </button>
                   </div>

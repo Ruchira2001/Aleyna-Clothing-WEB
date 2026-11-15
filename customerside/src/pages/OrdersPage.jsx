@@ -9,7 +9,7 @@ import { getSocket } from '../services/socket';
 const inter = "'Inter', sans-serif";
 
 export const OrdersPage = () => {
-  const { currentUser } = useCart();
+  const { currentUser, navigateTo } = useCart();
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [liveOrders, setLiveOrders] = useState([]);
 
@@ -201,9 +201,13 @@ export const OrdersPage = () => {
   selectedOrderRef.current = selectedOrder;
 
   const fetchOrders = useCallback(async () => {
+    if (!currentUser?.email) {
+      setLiveOrders([]);
+      return;
+    }
     try {
-      const res = await customerApi.getMyOrders(currentUser?.email || 'vinodchand@gmail.com');
-      if (res && res.success && res.orders && res.orders.length > 0) {
+      const res = await customerApi.getMyOrders(currentUser.email);
+      if (res && res.success && res.orders) {
         const mapped = res.orders.map((o) => {
           const resolveImg = (img) => {
             if (!img) return products[0].images[0];
@@ -241,9 +245,12 @@ export const OrdersPage = () => {
             setSelectedOrder(freshCurrent);
           }
         }
+      } else {
+        setLiveOrders([]);
       }
     } catch (e) {
       console.warn('Real-time my orders fetch warning:', e);
+      setLiveOrders([]);
     }
   }, [currentUser]);
 
@@ -265,7 +272,7 @@ export const OrdersPage = () => {
     };
   }, [fetchOrders]);
 
-  const ordersToDisplay = liveOrders.length > 0 ? liveOrders : sampleOrders;
+  const ordersToDisplay = liveOrders;
 
   return (
     <div className="w-full bg-white min-h-screen pt-[120px] pb-24 select-none">
@@ -297,8 +304,22 @@ export const OrdersPage = () => {
                 </h1>
 
                 {/* 2-column grid of orders: width: 512px, height: 157px, gap: 24px */}
-                <div className="flex flex-wrap gap-[24px]" style={{ width: '1048px' }}>
-                  {ordersToDisplay.map((order, idx) => (
+                {ordersToDisplay.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-20 text-center" style={{ width: '1048px' }}>
+                    <p className="text-base text-black mb-2" style={{ fontFamily: inter }}>No orders placed yet</p>
+                    <p className="text-xs text-neutral-500 mb-6" style={{ fontFamily: inter }}>
+                      When you place an order, its details, tracking and history will appear here.
+                    </p>
+                    <button
+                      onClick={() => navigateTo('shop')}
+                      className="bg-black text-white px-8 py-3 text-xs uppercase tracking-wider hover:bg-neutral-800 transition-colors cursor-pointer"
+                    >
+                      Start Shopping
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-[24px]" style={{ width: '1048px' }}>
+                    {ordersToDisplay.map((order, idx) => (
                     <div
                       key={`${order.id}-${idx}`}
                       className="bg-white flex flex-col justify-between hover:border-black transition-colors"
@@ -481,7 +502,8 @@ export const OrdersPage = () => {
                     </div>
                   ))}
                 </div>
-              </div>
+              )}
+            </div>
             ) : (
               /* ─── ORDER DETAIL & STATUS VIEW (Figma Image 0 & Image 3) ─── */
               <div className="flex flex-col" style={{ width: '1048px' }}>

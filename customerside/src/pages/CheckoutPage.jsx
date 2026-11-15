@@ -294,13 +294,13 @@ function CartItemsBreakdown({
 /* ─────────────────────────────────────────
    SHARED: Labeled Input Field
 ───────────────────────────────────────── */
-function LabelInput({ placeholder, value, onChange, type = 'text', fullWidth = false }) {
+function LabelInput({ placeholder, value, onChange, type = 'text', fullWidth = false, error = false }) {
   return (
     <div
       style={{
         width: fullWidth ? '681px' : '332.5px',
         height: '45px',
-        border: '1px solid #E1E1E1',
+        border: error ? '1px solid #E53E3E' : '1px solid #E1E1E1',
         position: 'relative',
         display: 'flex',
         alignItems: 'center',
@@ -460,7 +460,7 @@ function StepperTabs({ currentTab, completedTabs, onTabClick }) {
 /* ═══════════════════════════════════════════
    STEP 0 — INFORMATION FORM
 ───────────────────────────────────────── */
-function StepInformation({ form, setForm }) {
+function StepInformation({ form, setForm, errors = {} }) {
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
   return (
@@ -484,14 +484,14 @@ function StepInformation({ form, setForm }) {
 
         {/* First Name + Last Name row */}
         <div className="flex items-center gap-[16px]">
-          <LabelInput placeholder="First Name" value={form.firstName} onChange={set('firstName')} />
-          <LabelInput placeholder="Last Name" value={form.lastName} onChange={set('lastName')} />
+          <LabelInput placeholder="First Name" value={form.firstName} onChange={set('firstName')} error={errors.firstName} />
+          <LabelInput placeholder="Last Name" value={form.lastName} onChange={set('lastName')} error={errors.lastName} />
         </div>
 
         {/* E-mail + Phone row */}
         <div className="flex items-center gap-[16px]">
-          <LabelInput placeholder="E-mail" value={form.email} onChange={set('email')} type="email" />
-          <LabelInput placeholder="Phone" value={form.phone} onChange={set('phone')} type="tel" />
+          <LabelInput placeholder="E-mail" value={form.email} onChange={set('email')} type="email" error={errors.email} />
+          <LabelInput placeholder="Phone" value={form.phone} onChange={set('phone')} type="tel" error={errors.phone} />
         </div>
       </div>
 
@@ -524,14 +524,14 @@ function StepInformation({ form, setForm }) {
 
         {/* Country + City row */}
         <div className="flex items-center gap-[16px]">
-          <LabelInput placeholder="Country" value={form.country} onChange={set('country')} />
-          <LabelInput placeholder="City" value={form.city} onChange={set('city')} />
+          <LabelInput placeholder="Country" value={form.country} onChange={set('country')} error={errors.country} />
+          <LabelInput placeholder="City" value={form.city} onChange={set('city')} error={errors.city} />
         </div>
 
         {/* Street address + Postal Code row */}
         <div className="flex items-center gap-[16px]">
-          <LabelInput placeholder="Street adress" value={form.street} onChange={set('street')} />
-          <LabelInput placeholder="Postal Code" value={form.postalCode} onChange={set('postalCode')} />
+          <LabelInput placeholder="Street adress" value={form.street} onChange={set('street')} error={errors.street} />
+          <LabelInput placeholder="Postal Code" value={form.postalCode} onChange={set('postalCode')} error={errors.postalCode} />
         </div>
       </div>
     </div>
@@ -781,7 +781,7 @@ function StepPaymentMethod({ paymentMethod, setPaymentMethod }) {
    STEP 3 — PAYMENT DETAILS FORM
    Shown on clicking Next from payment method selection.
 ───────────────────────────────────────── */
-function StepPaymentForm({ paymentForm, setPaymentForm }) {
+function StepPaymentForm({ paymentForm, setPaymentForm, errors = {} }) {
   const setField = (field) => (e) =>
     setPaymentForm((f) => ({ ...f, [field]: e.target.value }));
 
@@ -809,11 +809,13 @@ function StepPaymentForm({ paymentForm, setPaymentForm }) {
             placeholder="Name on the Card"
             value={paymentForm.nameOnCard}
             onChange={setField('nameOnCard')}
+            error={errors.nameOnCard}
           />
           <LabelInput
             placeholder="Card Number"
             value={paymentForm.cardNumber}
             onChange={setField('cardNumber')}
+            error={errors.cardNumber}
           />
         </div>
         <LabelInput
@@ -821,17 +823,21 @@ function StepPaymentForm({ paymentForm, setPaymentForm }) {
           value={paymentForm.address}
           onChange={setField('address')}
           fullWidth
+          error={errors.address}
         />
         <div className="flex items-center gap-[16px]">
           <LabelInput
-            placeholder="Expire Date"
+            placeholder="Expire Date (MM/YY)"
             value={paymentForm.expireDate}
             onChange={setField('expireDate')}
+            error={errors.expireDate}
           />
           <LabelInput
             placeholder="CVC"
             value={paymentForm.cvc}
             onChange={setField('cvc')}
+            type="password"
+            error={errors.cvc}
           />
         </div>
       </div>
@@ -846,21 +852,24 @@ function StepConfirmation({
   form,
   shipping,
   paymentMethod,
+  paymentForm,
   onEditStep,
 }) {
   const shippingLabel = shipping === 'standard' ? 'Standard Shipping' : 'Fast Shipping';
   const paymentLabel =
-    paymentMethod === 'credit' ? 'Credit Card' : paymentMethod === 'koko' ? 'Koko' : 'Min Pay';
+    paymentMethod === 'credit'
+      ? `Credit Card (Ending in ${paymentForm?.cardNumber?.replace(/\s/g, '').slice(-4) || '****'})`
+      : paymentMethod === 'koko' ? 'Koko' : 'Cash on Delivery';
 
   const summaryRows = [
     {
       label: 'Contact information',
-      value: `${form.firstName || 'S'} ${form.lastName || 'Perera'}, ${form.email || 'sperera111@gmail.com'}, ${form.phone || '+94 70 320 2004'}`,
+      value: `${form.firstName || ''} ${form.lastName || ''}, ${form.email || ''}, ${form.phone || ''}`,
       targetStep: 0,
     },
     {
       label: 'Shipping address',
-      value: `${form.country || 'Sri Lanka'}, ${form.city || 'Colombo'}, ${form.street || 'colombo 7'}, ${form.postalCode || '12000'}`,
+      value: `${form.street || ''}, ${form.city || ''}, ${form.country || ''} ${form.postalCode || ''}`,
       targetStep: 0,
     },
     {
@@ -1068,7 +1077,7 @@ function StepOrderSuccess({ orderNumber, onContinue }) {
      5: Thank you order message (with Cart alongside on the right)
 ───────────────────────────────────────── */
 export const CheckoutPage = () => {
-  const { cart, updateQuantity, removeFromCart, clearCart, navigateTo, checkoutStep } = useCart();
+  const { cart, updateQuantity, removeFromCart, clearCart, navigateTo, checkoutStep, currentUser } = useCart();
   const [placedOrderNumber, setPlacedOrderNumber] = useState(null);
 
   const [localCart, setLocalCart] = useState(() => cart || []);
@@ -1108,17 +1117,62 @@ export const CheckoutPage = () => {
   */
   const [step, setStep] = useState(() => (typeof checkoutStep === 'number' ? checkoutStep : 0));
 
-  /* Form state */
-  const [form, setForm] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    country: '',
-    city: '',
-    street: '',
-    postalCode: '',
-  });
+  /* Form state auto-filled from currentUser */
+  const [form, setForm] = useState(() => ({
+    firstName: currentUser?.firstName || '',
+    lastName: currentUser?.lastName || '',
+    email: currentUser?.email || '',
+    phone: currentUser?.phone || '',
+    country: currentUser?.country || currentUser?.address?.country || '',
+    city: currentUser?.city || currentUser?.address?.city || '',
+    street: currentUser?.street || currentUser?.address?.street || '',
+    postalCode: currentUser?.postalCode || currentUser?.address?.postalCode || '',
+  }));
+
+  useEffect(() => {
+    if (currentUser) {
+      setForm((prev) => ({
+        firstName: prev.firstName || currentUser.firstName || '',
+        lastName: prev.lastName || currentUser.lastName || '',
+        email: prev.email || currentUser.email || '',
+        phone: prev.phone || currentUser.phone || '',
+        country: prev.country || currentUser.country || currentUser.address?.country || '',
+        city: prev.city || currentUser.city || currentUser.address?.city || '',
+        street: prev.street || currentUser.street || currentUser.address?.street || '',
+        postalCode: prev.postalCode || currentUser.postalCode || currentUser.address?.postalCode || '',
+      }));
+    }
+  }, [currentUser]);
+
+  const [infoErrors, setInfoErrors] = useState({});
+  const [infoErrorMsg, setInfoErrorMsg] = useState('');
+
+  const validateInformation = () => {
+    const errs = {};
+    if (!form.firstName?.trim()) errs.firstName = true;
+    if (!form.lastName?.trim()) errs.lastName = true;
+    if (!form.email?.trim()) errs.email = true;
+    if (!form.phone?.trim()) errs.phone = true;
+    if (!form.country?.trim()) errs.country = true;
+    if (!form.city?.trim()) errs.city = true;
+    if (!form.street?.trim()) errs.street = true;
+    if (!form.postalCode?.trim()) errs.postalCode = true;
+
+    setInfoErrors(errs);
+
+    if (Object.keys(errs).length > 0) {
+      setInfoErrorMsg('Please fill in all required fields (Contact & Shopping address) before proceeding.');
+      return false;
+    }
+
+    if (displayItems.length === 0) {
+      setInfoErrorMsg('Your cart is empty. Please add products to your cart before proceeding.');
+      return false;
+    }
+
+    setInfoErrorMsg('');
+    return true;
+  };
 
   const [shipping, setShipping] = useState('standard');
   const [paymentMethod, setPaymentMethod] = useState('credit');
@@ -1129,6 +1183,46 @@ export const CheckoutPage = () => {
     expireDate: '',
     cvc: '',
   });
+
+  useEffect(() => {
+    if (paymentMethod === 'credit') {
+      setPaymentForm((prev) => ({
+        ...prev,
+        nameOnCard: prev.nameOnCard || `${form.firstName || ''} ${form.lastName || ''}`.trim(),
+        address: prev.address || form.street || currentUser?.street || '',
+      }));
+    }
+  }, [paymentMethod, form.firstName, form.lastName, form.street, currentUser]);
+
+  const [paymentErrors, setPaymentErrors] = useState({});
+  const [paymentErrorMsg, setPaymentErrorMsg] = useState('');
+
+  const validatePayment = () => {
+    if (paymentMethod !== 'credit') return true;
+
+    const errs = {};
+    if (!paymentForm.nameOnCard?.trim()) errs.nameOnCard = true;
+    if (!paymentForm.cardNumber?.trim()) errs.cardNumber = true;
+    if (!paymentForm.address?.trim()) errs.address = true;
+    if (!paymentForm.expireDate?.trim()) errs.expireDate = true;
+    if (!paymentForm.cvc?.trim()) errs.cvc = true;
+
+    setPaymentErrors(errs);
+
+    if (Object.keys(errs).length > 0) {
+      setPaymentErrorMsg('Please fill in all credit card details before proceeding.');
+      return false;
+    }
+
+    setPaymentErrorMsg('');
+    return true;
+  };
+
+  const handleNextFromPayment = () => {
+    if (validatePayment()) {
+      advance(3);
+    }
+  };
 
   const shippingCost = step >= 1 && shipping === 'fast' ? 500 : 0;
   const total = subtotal + shippingCost;
@@ -1245,7 +1339,7 @@ export const CheckoutPage = () => {
             {/* Left column (width 681px) */}
             <div style={{ width: '681px', minHeight: '440px' }}>
               {step === 0 && (
-                <StepInformation form={form} setForm={setForm} />
+                <StepInformation form={form} setForm={setForm} errors={infoErrors} />
               )}
               {step === 1 && (
                 <StepShipping shipping={shipping} setShipping={setShipping} />
@@ -1260,6 +1354,7 @@ export const CheckoutPage = () => {
                 <StepPaymentForm
                   paymentForm={paymentForm}
                   setPaymentForm={setPaymentForm}
+                  errors={paymentErrors}
                 />
               )}
               {step === 4 && (
@@ -1267,6 +1362,7 @@ export const CheckoutPage = () => {
                   form={form}
                   shipping={shipping}
                   paymentMethod={paymentMethod}
+                  paymentForm={paymentForm}
                   onEditStep={(targetStep) => setStep(targetStep)}
                 />
               )}
@@ -1298,8 +1394,19 @@ export const CheckoutPage = () => {
             {/* Left: Next button (or Back + Next) (width 681px) */}
             <div style={{ width: '681px' }}>
               {step === 0 && (
-                <div className="flex justify-end">
-                  <NextButton onClick={() => advance(0)} />
+                <div className="flex flex-col items-end gap-2">
+                  {infoErrorMsg && (
+                    <span className="text-[12px] text-red-500 font-normal">
+                      {infoErrorMsg}
+                    </span>
+                  )}
+                  <NextButton
+                    onClick={() => {
+                      if (validateInformation()) {
+                        advance(0);
+                      }
+                    }}
+                  />
                 </div>
               )}
               {step === 1 && (
@@ -1315,9 +1422,16 @@ export const CheckoutPage = () => {
                 </div>
               )}
               {step === 3 && (
-                <div className="flex items-center gap-[16px]">
-                  <BackButton onClick={() => goBack(2)} />
-                  <NextButton onClick={() => advance(3)} />
+                <div className="flex flex-col items-start gap-2">
+                  {paymentErrorMsg && (
+                    <span className="text-[12px] text-red-500 font-normal">
+                      {paymentErrorMsg}
+                    </span>
+                  )}
+                  <div className="flex items-center gap-[16px]">
+                    <BackButton onClick={() => goBack(2)} />
+                    <NextButton onClick={handleNextFromPayment} />
+                  </div>
                 </div>
               )}
               {step === 4 && (
