@@ -1,4 +1,5 @@
 const Order = require('../models/Order');
+const { sendOrderConfirmationEmail, sendOrderStatusEmail } = require('../utils/emailService');
 
 // @desc    Create new order (from customer checkout)
 // @route   POST /api/orders
@@ -87,6 +88,10 @@ exports.createOrder = async (req, res, next) => {
       io.emit('orders:changed', { action: 'created', order: newOrder });
       io.emit('dashboard:changed', { action: 'order_created' });
     }
+
+    // Send Order Confirmation Email asynchronously to customer
+    sendOrderConfirmationEmail({ order: newOrder })
+      .catch(err => console.error('[Aleyna Email] Order confirmation email error:', err.message));
 
     res.status(201).json({
       success: true,
@@ -249,7 +254,11 @@ exports.updateOrderStatus = async (req, res, next) => {
       });
     }
 
+    const oldStatus = order.status;
+    let statusChanged = false;
+
     if (status) {
+      if (status !== oldStatus) statusChanged = true;
       order.status = status;
       if (status === 'Shipped' && !order.deliveryTracking.shippedAt) {
         order.deliveryTracking.shippedAt = new Date();
@@ -264,6 +273,12 @@ exports.updateOrderStatus = async (req, res, next) => {
     }
 
     await order.save();
+
+    // Send Order Status Update Email asynchronously if status changed
+    if (statusChanged) {
+      sendOrderStatusEmail({ order, statusText: status })
+        .catch(err => console.error('[Aleyna Email] Order status email error:', err.message));
+    }
 
     // Real-Time Socket Broadcast
     const io = req.app.get('io');
@@ -301,9 +316,17 @@ exports.updateDeliveryTracking = async (req, res, next) => {
       });
     }
 
-    if (service) order.deliveryTracking.service = service;
-    if (trackingId) order.deliveryTracking.trackingId = trackingId;
+    let trackingUpdated = false;
+    if (service && order.deliveryTracking.service !== service) {
+      order.deliveryTracking.service = service;
+      trackingUpdated = true;
+    }
+    if (trackingId && order.deliveryTracking.trackingId !== trackingId) {
+      order.deliveryTracking.trackingId = trackingId;
+      trackingUpdated = true;
+    }
     if (status) {
+      if (order.status !== status) trackingUpdated = true;
       order.status = status;
       if (status === 'Shipped') {
         order.deliveryTracking.shippedAt = new Date();
@@ -311,6 +334,15 @@ exports.updateDeliveryTracking = async (req, res, next) => {
     }
 
     await order.save();
+
+    // Send Delivery Tracking / Status Update Email
+    if (trackingUpdated) {
+      sendOrderStatusEmail({
+        order,
+        statusText: order.status,
+        trackingNote: `Courier: ${order.deliveryTracking?.service || 'Delivery'}, Tracking ID: ${order.deliveryTracking?.trackingId || 'N/A'}`
+      }).catch(err => console.error('[Aleyna Email] Tracking update email error:', err.message));
+    }
 
     // Real-Time Socket Broadcast
     const io = req.app.get('io');

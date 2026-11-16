@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const { sendWelcomeEmail, sendLoginNotificationEmail } = require('../utils/emailService');
 
 // @desc    Register a new customer
 // @route   POST /api/auth/register
@@ -38,6 +39,13 @@ exports.register = async (req, res, next) => {
     });
 
     const token = user.generateAuthToken();
+
+    // Send Welcome Email asynchronously
+    sendWelcomeEmail({
+      to: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName
+    }).catch(err => console.error('[Aleyna Email] Welcome email error:', err.message));
 
     res.status(201).json({
       success: true,
@@ -90,6 +98,16 @@ exports.login = async (req, res, next) => {
 
     user.lastLogin = new Date();
     await user.save();
+
+    // Send Login Notification Email asynchronously
+    const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '';
+    const userAgent = req.headers['user-agent'] || '';
+    sendLoginNotificationEmail({
+      to: user.email,
+      firstName: user.firstName,
+      ip: typeof clientIp === 'string' ? clientIp.split(',')[0].trim() : '',
+      userAgent
+    }).catch(err => console.error('[Aleyna Email] Login notification error:', err.message));
 
     const token = user.generateAuthToken();
 
