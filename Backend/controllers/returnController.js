@@ -23,6 +23,13 @@ exports.createReturn = async (req, res, next) => {
       status: 'Awaiting Product'
     });
 
+    // Real-Time Socket Broadcast
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('returns:changed', { action: 'created', returnClaim: newReturn });
+      io.emit('dashboard:changed', { action: 'return_created' });
+    }
+
     res.status(201).json({
       success: true,
       message: 'Return claim created successfully',
@@ -137,6 +144,13 @@ exports.updateReturnStatus = async (req, res, next) => {
     if (inspectionNotes !== undefined) returnClaim.inspectionNotes = inspectionNotes;
 
     await returnClaim.save();
+
+    // Real-Time Socket Broadcast
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('returns:changed', { action: 'status_updated', returnClaim });
+      io.emit('dashboard:changed', { action: 'return_updated' });
+    }
 
     res.status(200).json({
       success: true,

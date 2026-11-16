@@ -23,7 +23,11 @@ import imgSkirts from '../assets/adfd034fbf26ab4c252909694d39d359abd861fd.png';
 export const CategoriesPage = () => {
   const { navigateTo, categories = [], deleteCategory, setEditingCategory } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [sortOption, setSortOption] = useState('name-asc');
   const [selectedItems, setSelectedItems] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(6);
 
   const handleSelectAll = (e) => {
     if (e.target.checked) {
@@ -39,10 +43,28 @@ export const CategoriesPage = () => {
     );
   };
 
-  const filteredCategories = categories.filter((c) => 
-    c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.description.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredCategories = categories
+    .filter((c) => {
+      const q = searchQuery.toLowerCase();
+      const matchesSearch = 
+        !q ||
+        (c.name && c.name.toLowerCase().includes(q)) ||
+        (c.description && c.description.toLowerCase().includes(q));
+      const matchesStatus = statusFilter === 'All' || (c.status && c.status.toLowerCase() === statusFilter.toLowerCase());
+      return matchesSearch && matchesStatus;
+    })
+    .sort((a, b) => {
+      if (sortOption === 'name-asc') {
+        return (a.name || '').localeCompare(b.name || '');
+      } else if (sortOption === 'name-desc') {
+        return (b.name || '').localeCompare(a.name || '');
+      }
+      return 0;
+    });
+
+  const totalPages = Math.max(1, Math.ceil(filteredCategories.length / pageSize));
+  const validCurrentPage = Math.min(currentPage, totalPages);
+  const paginatedCategories = filteredCategories.slice((validCurrentPage - 1) * pageSize, validCurrentPage * pageSize);
 
   return (
     <div 
@@ -81,29 +103,51 @@ export const CategoriesPage = () => {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search Products"
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Search Categories"
             className="w-full h-full pl-[56px] pr-6 rounded-[35px] border border-[#EEEEEE] text-[14px] text-[#414143] placeholder-[#414143] font-normal tracking-[-0.05em] bg-white focus:outline-none focus:border-[#000000] transition-colors"
           />
         </div>
 
         {/* Right Action Filter Buttons */}
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className="h-[48px] px-5 rounded-[35px] border border-[#EEEEEE] bg-white hover:bg-[#FAFAFA] active:bg-[#F2F2F2] flex items-center gap-2 text-[14px] font-medium tracking-[-0.05em] text-[#000000] transition-colors cursor-pointer"
-          >
-            <Menu className="w-4 h-4 text-[#000000]" strokeWidth={2} />
-            <span>Show All Categories</span>
-          </button>
+          {/* Status Filter */}
+          <div className="relative">
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="h-[48px] px-5 pl-10 pr-8 rounded-[35px] border border-[#EEEEEE] bg-white hover:bg-[#FAFAFA] active:bg-[#F2F2F2] text-[14px] font-medium tracking-[-0.05em] text-[#000000] transition-colors cursor-pointer appearance-none outline-none"
+            >
+              <option value="All">Show All Categories</option>
+              <option value="Active">Active</option>
+              <option value="Draft">Draft</option>
+            </select>
+            <Menu className="w-4 h-4 text-[#000000] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={2} />
+            <ChevronDown className="w-4 h-4 text-[#000000] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
 
-          <button
-            type="button"
-            className="h-[48px] px-5 rounded-[35px] border border-[#EEEEEE] bg-white hover:bg-[#FAFAFA] active:bg-[#F2F2F2] flex items-center gap-2 text-[14px] font-medium tracking-[-0.05em] text-[#000000] transition-colors cursor-pointer"
-          >
+          {/* Sort Dropdown */}
+          <div className="relative">
+            <select
+              value={sortOption}
+              onChange={(e) => {
+                setSortOption(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="h-[48px] px-5 pl-10 pr-8 rounded-[35px] border border-[#EEEEEE] bg-white hover:bg-[#FAFAFA] active:bg-[#F2F2F2] text-[14px] font-medium tracking-[-0.05em] text-[#000000] transition-colors cursor-pointer appearance-none outline-none"
+            >
+              <option value="name-asc">Sort by name A-Z</option>
+              <option value="name-desc">Sort by name Z-A</option>
+            </select>
             <Filter className="w-4 h-4 text-[#000000]" strokeWidth={2} />
-            <span>Sort by name A-Z</span>
-          </button>
+            <ChevronDown className="w-4 h-4 text-[#000000] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
         </div>
       </div>
 
@@ -116,8 +160,14 @@ export const CategoriesPage = () => {
                 <th className="py-4 px-6 w-12 text-center">
                   <input
                     type="checkbox"
-                    checked={selectedItems.length === categories.length}
-                    onChange={handleSelectAll}
+                    checked={selectedItems.length > 0 && selectedItems.length === paginatedCategories.length}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedItems(paginatedCategories.map((c) => c.id));
+                      } else {
+                        setSelectedItems([]);
+                      }
+                    }}
                     className="w-4 h-4 rounded border-[#D0D0D0] text-black focus:ring-black cursor-pointer"
                   />
                 </th>
@@ -128,128 +178,165 @@ export const CategoriesPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#ECECEC] bg-white text-[14px]">
-              {filteredCategories.map((cat) => {
-                const isChecked = selectedItems.includes(cat.id);
-                return (
-                  <tr key={cat.id} className="hover:bg-[#FAFAFA]/80 transition-colors">
-                    {/* Checkbox */}
-                    <td className="py-4 px-6 text-center">
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => handleSelectItem(cat.id)}
-                        className="w-4 h-4 rounded border-[#D0D0D0] text-black focus:ring-black cursor-pointer"
-                      />
-                    </td>
+              {paginatedCategories.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-[#7F7E83] text-[14px]">
+                    No categories found matching your search or filters.
+                  </td>
+                </tr>
+              ) : (
+                paginatedCategories.map((cat) => {
+                  const isChecked = selectedItems.includes(cat.id);
+                  return (
+                    <tr 
+                      key={cat.id} 
+                      onClick={() => {
+                        if (setEditingCategory) setEditingCategory(cat.raw || cat);
+                        navigateTo('add-category');
+                      }}
+                      className="hover:bg-[#FAFAFA]/80 transition-colors cursor-pointer"
+                    >
+                      {/* Checkbox */}
+                      <td className="py-4 px-6 text-center" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => handleSelectItem(cat.id)}
+                          className="w-4 h-4 rounded border-[#D0D0D0] text-black focus:ring-black cursor-pointer"
+                        />
+                      </td>
 
-                    {/* Category Name & Description */}
-                    <td className="py-4 px-6">
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-12 h-14 bg-neutral-100 rounded-[8px] overflow-hidden shrink-0 border border-neutral-200">
-                          <img
-                            src={cat.image}
-                            alt={cat.name}
-                            className="w-full h-full object-cover"
-                          />
+                      {/* Category Name & Description */}
+                      <td className="py-4 px-6">
+                        <div className="flex items-center gap-3.5">
+                          <div className="w-12 h-14 bg-neutral-100 rounded-[8px] overflow-hidden shrink-0 border border-neutral-200">
+                            <img
+                              src={cat.image}
+                              alt={cat.name}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="flex flex-col">
+                            <span className="font-normal text-[15px] text-[#000000] leading-tight">
+                              {cat.name}
+                            </span>
+                            <span className="text-[12px] text-[#7F7E83] mt-1 leading-tight line-clamp-1 max-w-[500px]">
+                              {cat.description}
+                            </span>
+                          </div>
                         </div>
-                        <div className="flex flex-col">
-                          <span className="font-normal text-[15px] text-[#000000] leading-tight">
-                            {cat.name}
-                          </span>
-                          <span className="text-[12px] text-[#7F7E83] mt-1 leading-tight line-clamp-1 max-w-[500px]">
-                            {cat.description}
-                          </span>
+                      </td>
+
+                      {/* Status Badge */}
+                      <td className="py-4 px-6 text-center">
+                        <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-[12px] font-normal bg-[#E8F8EE] text-[#1E9A4B]">
+                          {cat.status}
+                        </span>
+                      </td>
+
+                      {/* Inventory */}
+                      <td className="py-4 px-6 text-[14px] text-[#000000] font-normal">
+                        {cat.inventory}
+                      </td>
+
+                      {/* Action */}
+                      <td className="py-4 px-6 text-center" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (setEditingCategory) setEditingCategory(cat.raw || cat);
+                              navigateTo('add-category');
+                            }}
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent"
+                            title="Edit Category"
+                          >
+                            <Edit3 className="w-4 h-4 stroke-[1.8]" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (window.confirm(`Delete category "${cat.name}"?`)) {
+                                await deleteCategory(cat.id);
+                              }
+                            }}
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer border-none bg-transparent"
+                            title="Delete Category"
+                          >
+                            <Trash2 className="w-4 h-4 stroke-[1.8]" />
+                          </button>
                         </div>
-                      </div>
-                    </td>
-
-                    {/* Status Badge */}
-                    <td className="py-4 px-6 text-center">
-                      <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-[12px] font-normal bg-[#E8F8EE] text-[#1E9A4B]">
-                        {cat.status}
-                      </span>
-                    </td>
-
-                    {/* Inventory */}
-                    <td className="py-4 px-6 text-[14px] text-[#000000] font-normal">
-                      {cat.inventory}
-                    </td>
-
-                    {/* Action */}
-                    <td className="py-4 px-6 text-center">
-                      <div className="flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (setEditingCategory) setEditingCategory(cat.raw || cat);
-                            navigateTo('add-category');
-                          }}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent"
-                          title="Edit Category"
-                        >
-                          <Edit3 className="w-4 h-4 stroke-[1.8]" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.confirm(`Delete category "${cat.name}"?`)) {
-                              deleteCategory(cat.id);
-                            }
-                          }}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer border-none bg-transparent"
-                          title="Delete Category"
-                        >
-                          <Trash2 className="w-4 h-4 stroke-[1.8]" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Pages Bottom Pagination Footer matching Screenshot */}
+      {/* Pages Bottom Pagination Footer */}
       <div className="w-full border-t border-[#EEEEEE] mt-6 pt-5 pb-2 flex items-center justify-between text-[14px] text-[#7F7E83]">
         {/* Left: Page count */}
         <div className="text-[14px] font-normal text-[#7F7E83]">
-          Page of 1 of 1
+          Page {validCurrentPage} of {totalPages}
         </div>
 
         {/* Center: Pagination controls */}
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="w-8 h-8 rounded-full border border-[#EEEEEE] bg-white hover:border-black flex items-center justify-center text-[#7F7E83] hover:text-black cursor-pointer transition-colors"
+            disabled={validCurrentPage <= 1}
+            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+            className="w-8 h-8 rounded-full border border-[#EEEEEE] bg-white hover:border-black flex items-center justify-center text-[#7F7E83] hover:text-black cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             title="Previous Page"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
+          
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((pNum) => (
+            <button
+              key={pNum}
+              type="button"
+              onClick={() => setCurrentPage(pNum)}
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-medium cursor-pointer transition-colors ${
+                validCurrentPage === pNum
+                  ? 'bg-black text-white'
+                  : 'text-[#7F7E83] hover:text-black hover:bg-neutral-100'
+              }`}
+            >
+              {pNum}
+            </button>
+          ))}
+
           <button
             type="button"
-            className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center text-[13px] font-medium"
-          >
-            1
-          </button>
-          <button
-            type="button"
-            className="w-8 h-8 rounded-full border border-[#EEEEEE] bg-white hover:border-black flex items-center justify-center text-[#7F7E83] hover:text-black cursor-pointer transition-colors"
+            disabled={validCurrentPage >= totalPages}
+            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+            className="w-8 h-8 rounded-full border border-[#EEEEEE] bg-white hover:border-black flex items-center justify-center text-[#7F7E83] hover:text-black cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             title="Next Page"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Right: Data per table with ChevronDown on the LEFT */}
-        <button
-          type="button"
-          className="flex items-center gap-2.5 h-[38px] px-4 rounded-[35px] border border-[#EEEEEE] text-[13px] text-[#000000] bg-white cursor-pointer hover:bg-neutral-50 transition-colors"
-        >
-          <ChevronDown className="w-4 h-4 text-[#000000] stroke-[1.8]" />
-          <span>6 Data per table</span>
-        </button>
+        {/* Right: Data per table selector with ChevronDown on the LEFT */}
+        <div className="relative">
+          <select
+            value={pageSize}
+            onChange={(e) => {
+              setPageSize(Number(e.target.value));
+              setCurrentPage(1);
+            }}
+            className="flex items-center h-[38px] pl-8 pr-4 rounded-[35px] border border-[#EEEEEE] text-[13px] text-[#000000] bg-white cursor-pointer hover:bg-neutral-50 transition-colors appearance-none outline-none font-medium"
+          >
+            <option value={6}>6 Data per table</option>
+            <option value={8}>8 Data per table</option>
+            <option value={10}>10 Data per table</option>
+          </select>
+          <ChevronDown className="w-4 h-4 text-[#000000] stroke-[1.8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        </div>
       </div>
     </div>
   );

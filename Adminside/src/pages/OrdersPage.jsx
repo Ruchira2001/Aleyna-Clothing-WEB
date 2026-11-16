@@ -14,18 +14,53 @@ import { useAdmin } from '../context/AdminContext';
 export const OrdersPage = () => {
   const { navigateTo, orders = [], dashboardStats } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [sortOption, setSortOption] = useState('date-desc');
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(6);
 
   const totalOrdersCount = orders.length;
   const processingCount = orders.filter(o => o.status === 'Processing' || o.status === 'Pending').length;
-  const shippedCount = orders.filter(o => o.status === 'Shipped').length;
-  const revenueDisplay = dashboardStats?.totalRevenue || 'Rs 86,200';
+  const shippedCount = orders.filter(o => o.status === 'Shipped' || o.status === 'Delivering').length;
+  const revenueDisplay = dashboardStats?.totalRevenue || 'Rs.0';
 
-  const filteredOrders = orders.filter((o) =>
-    o.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    o.customer.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    o.status.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredOrders = orders
+    .filter((o) => {
+      const q = searchQuery.toLowerCase();
+      const matchesSearch = 
+        !q ||
+        (o.id && o.id.toLowerCase().includes(q)) ||
+        (o.customer && o.customer.toLowerCase().includes(q)) ||
+        (o.status && o.status.toLowerCase().includes(q)) ||
+        (o.payment && o.payment.toLowerCase().includes(q));
+
+      const matchesStatus = statusFilter === 'All' || (o.status && o.status.toLowerCase() === statusFilter.toLowerCase());
+      return matchesSearch && matchesStatus;
+    })
+    .sort((a, b) => {
+      if (sortOption === 'date-desc') {
+        const dA = new Date(a.date || a.raw?.createdAt || 0).getTime();
+        const dB = new Date(b.date || b.raw?.createdAt || 0).getTime();
+        return dB - dA;
+      } else if (sortOption === 'date-asc') {
+        const dA = new Date(a.date || a.raw?.createdAt || 0).getTime();
+        const dB = new Date(b.date || b.raw?.createdAt || 0).getTime();
+        return dA - dB;
+      } else if (sortOption === 'amount-desc') {
+        const amtA = parseFloat(String(a.total || 0).replace(/[^0-9.]/g, '')) || 0;
+        const amtB = parseFloat(String(b.total || 0).replace(/[^0-9.]/g, '')) || 0;
+        return amtB - amtA;
+      } else if (sortOption === 'amount-asc') {
+        const amtA = parseFloat(String(a.total || 0).replace(/[^0-9.]/g, '')) || 0;
+        const amtB = parseFloat(String(b.total || 0).replace(/[^0-9.]/g, '')) || 0;
+        return amtA - amtB;
+      }
+      return 0;
+    });
+
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
+  const validCurrentPage = Math.min(currentPage, totalPages);
+  const paginatedOrders = filteredOrders.slice((validCurrentPage - 1) * pageSize, validCurrentPage * pageSize);
 
   const getStatusBadge = (status) => {
     switch (status) {
@@ -138,29 +173,58 @@ export const OrdersPage = () => {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search Products"
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Search Orders by ID, customer name or status"
             className="w-full h-full pl-[56px] pr-6 rounded-[35px] border border-[#EEEEEE] text-[14px] text-[#414143] placeholder-[#414143] font-normal tracking-[-0.05em] bg-white focus:outline-none focus:border-[#000000] transition-colors"
           />
         </div>
 
         {/* Right Action Filter Buttons */}
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className="h-[48px] px-5 rounded-[35px] border border-[#EEEEEE] bg-white hover:bg-[#FAFAFA] active:bg-[#F2F2F2] flex items-center gap-2 text-[14px] font-medium tracking-[-0.05em] text-[#000000] transition-colors cursor-pointer"
-          >
-            <Menu className="w-4 h-4 text-[#000000]" strokeWidth={2} />
-            <span>Show All Orders</span>
-          </button>
+          {/* Status Filter Dropdown */}
+          <div className="relative">
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="h-[48px] px-5 pl-10 pr-8 rounded-[35px] border border-[#EEEEEE] bg-white hover:bg-[#FAFAFA] active:bg-[#F2F2F2] text-[14px] font-medium tracking-[-0.05em] text-[#000000] transition-colors cursor-pointer appearance-none outline-none"
+            >
+              <option value="All">Show All Orders</option>
+              <option value="Shipped">Shipped</option>
+              <option value="Processing">Processing</option>
+              <option value="Delivering">Delivering</option>
+              <option value="Completed">Completed</option>
+              <option value="Pending">Pending</option>
+              <option value="Refunded">Refunded</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+            <Menu className="w-4 h-4 text-[#000000] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={2} />
+            <ChevronDown className="w-4 h-4 text-[#000000] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
 
-          <button
-            type="button"
-            className="h-[48px] px-5 rounded-[35px] border border-[#EEEEEE] bg-white hover:bg-[#FAFAFA] active:bg-[#F2F2F2] flex items-center gap-2 text-[14px] font-medium tracking-[-0.05em] text-[#000000] transition-colors cursor-pointer"
-          >
-            <Calendar className="w-4 h-4 text-[#000000]" strokeWidth={2} />
-            <span>Sort by Date</span>
-          </button>
+          {/* Sort Dropdown */}
+          <div className="relative">
+            <select
+              value={sortOption}
+              onChange={(e) => {
+                setSortOption(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="h-[48px] px-5 pl-10 pr-8 rounded-[35px] border border-[#EEEEEE] bg-white hover:bg-[#FAFAFA] active:bg-[#F2F2F2] text-[14px] font-medium tracking-[-0.05em] text-[#000000] transition-colors cursor-pointer appearance-none outline-none"
+            >
+              <option value="date-desc">Sort by Date: Newest</option>
+              <option value="date-asc">Sort by Date: Oldest</option>
+              <option value="amount-desc">Total: High to Low</option>
+              <option value="amount-asc">Total: Low to High</option>
+            </select>
+            <Calendar className="w-4 h-4 text-[#000000] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={2} />
+            <ChevronDown className="w-4 h-4 text-[#000000] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
         </div>
       </div>
 
@@ -181,96 +245,124 @@ export const OrdersPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#ECECEC] bg-white text-[14px]">
-              {filteredOrders.map((order) => (
-                <tr key={order.id} className="hover:bg-[#FAFAFA]/80 transition-colors">
-                  <td className="py-4 px-6 font-medium text-[14px] text-[#000000]">
-                    {order.id}
-                  </td>
-                  <td className="py-4 px-6 text-[14px] text-[#000000] font-normal">
-                    {order.customer}
-                  </td>
-                  <td className="py-4 px-6 text-[14px] text-[#000000] font-normal">
-                    {order.date}
-                  </td>
-                  <td className="py-4 px-6 text-[14px] text-[#000000] font-normal">
-                    {order.items}
-                  </td>
-                  <td className="py-4 px-6 text-[14px] text-[#000000] font-medium">
-                    {order.total}
-                  </td>
-                  <td className="py-4 px-6 text-center">
-                    <span className={`text-[13px] ${getPaymentBadge(order.payment)}`}>
-                      {order.payment}
-                    </span>
-                  </td>
-                  <td className="py-4 px-6 text-center">
-                    <span className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[12px] ${getStatusBadge(order.status)}`}>
-                      {order.status}
-                    </span>
-                  </td>
-                  <td className="py-4 px-6 text-center">
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('order-detail', order.id)}
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent mx-auto"
-                      title="View Order Details"
-                    >
-                      <Eye className="w-4 h-4 stroke-[1.8]" />
-                    </button>
+              {paginatedOrders.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-[#7F7E83] text-[14px]">
+                    No orders found matching your search or filters.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                paginatedOrders.map((order) => (
+                  <tr 
+                    key={order.id} 
+                    onClick={() => navigateTo('order-detail', order.id)}
+                    className="hover:bg-[#FAFAFA]/80 transition-colors cursor-pointer"
+                  >
+                    <td className="py-4 px-6 font-medium text-[14px] text-[#000000]">
+                      {order.id}
+                    </td>
+                    <td className="py-4 px-6 text-[14px] text-[#000000] font-normal">
+                      {order.customer}
+                    </td>
+                    <td className="py-4 px-6 text-[14px] text-[#000000] font-normal">
+                      {order.date}
+                    </td>
+                    <td className="py-4 px-6 text-[14px] text-[#000000] font-normal">
+                      {order.items}
+                    </td>
+                    <td className="py-4 px-6 text-[14px] text-[#000000] font-medium">
+                      {order.total}
+                    </td>
+                    <td className="py-4 px-6 text-center">
+                      <span className={`text-[13px] ${getPaymentBadge(order.payment)}`}>
+                        {order.payment}
+                      </span>
+                    </td>
+                    <td className="py-4 px-6 text-center">
+                      <span className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[12px] ${getStatusBadge(order.status)}`}>
+                        {order.status}
+                      </span>
+                    </td>
+                    <td className="py-4 px-6 text-center">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigateTo('order-detail', order.id);
+                        }}
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent mx-auto"
+                        title="View Order Details"
+                      >
+                        <Eye className="w-4 h-4 stroke-[1.8]" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Pages Bottom Pagination Footer matching Screenshot */}
+      {/* Pages Bottom Pagination Footer */}
       <div className="w-full border-t border-[#EEEEEE] mt-6 pt-5 pb-2 flex items-center justify-between text-[14px] text-[#7F7E83]">
         <div className="text-[14px] font-normal text-[#7F7E83]">
-          Page of 1 of 8
+          Page {validCurrentPage} of {totalPages}
         </div>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="w-8 h-8 rounded-full border border-[#EEEEEE] bg-white hover:border-black flex items-center justify-center text-[#7F7E83] hover:text-black cursor-pointer transition-colors"
+            disabled={validCurrentPage <= 1}
+            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+            className="w-8 h-8 rounded-full border border-[#EEEEEE] bg-white hover:border-black flex items-center justify-center text-[#7F7E83] hover:text-black cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             title="Previous Page"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <button
-            type="button"
-            className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center text-[13px] font-medium"
-          >
-            1
-          </button>
-          {[2, 3, 4, 5, 6].map((num) => (
+          
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((pNum) => (
             <button
-              key={num}
+              key={pNum}
               type="button"
-              onClick={() => setCurrentPage(num)}
-              className="w-8 h-8 rounded-full text-[#7F7E83] hover:text-black flex items-center justify-center text-[13px] cursor-pointer hover:bg-neutral-100 transition-colors"
+              onClick={() => setCurrentPage(pNum)}
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-medium cursor-pointer transition-colors ${
+                validCurrentPage === pNum
+                  ? 'bg-black text-white'
+                  : 'text-[#7F7E83] hover:text-black hover:bg-neutral-100'
+              }`}
             >
-              {num}
+              {pNum}
             </button>
           ))}
+
           <button
             type="button"
-            className="w-8 h-8 rounded-full border border-[#EEEEEE] bg-white hover:border-black flex items-center justify-center text-[#7F7E83] hover:text-black cursor-pointer transition-colors"
+            disabled={validCurrentPage >= totalPages}
+            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+            className="w-8 h-8 rounded-full border border-[#EEEEEE] bg-white hover:border-black flex items-center justify-center text-[#7F7E83] hover:text-black cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             title="Next Page"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
-        <button
-          type="button"
-          className="flex items-center gap-2.5 h-[38px] px-4 rounded-[35px] border border-[#EEEEEE] text-[13px] text-[#000000] bg-white cursor-pointer hover:bg-neutral-50 transition-colors"
-        >
-          <ChevronDown className="w-4 h-4 text-[#000000] stroke-[1.8]" />
-          <span>6 Data per table</span>
-        </button>
+        {/* Right: Data per table selector with ChevronDown on the LEFT */}
+        <div className="relative">
+          <select
+            value={pageSize}
+            onChange={(e) => {
+              setPageSize(Number(e.target.value));
+              setCurrentPage(1);
+            }}
+            className="flex items-center h-[38px] pl-8 pr-4 rounded-[35px] border border-[#EEEEEE] text-[13px] text-[#000000] bg-white cursor-pointer hover:bg-neutral-50 transition-colors appearance-none outline-none font-medium"
+          >
+            <option value={6}>6 Data per table</option>
+            <option value={8}>8 Data per table</option>
+            <option value={10}>10 Data per table</option>
+          </select>
+          <ChevronDown className="w-4 h-4 text-[#000000] stroke-[1.8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        </div>
       </div>
     </div>
   );

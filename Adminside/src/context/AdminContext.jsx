@@ -97,26 +97,62 @@ export const AdminProvider = ({ children }) => {
     ];
   });
 
-  const [orders, setOrders] = useState([
-    { id: 'AL11025', customer: 'Vinod Canda', date: '20 Nov 2026', items: '2 Items', total: 'Rs.12,400', payment: 'Paid', status: 'Shipped' },
-    { id: 'AL1106', customer: 'Vinod Canda', date: '20 Nov 2026', items: '1 Items', total: 'Rs.12,400', payment: 'Unpaid', status: 'Pending' },
-    { id: 'AL11028', customer: 'Vinod Canda', date: '20 Nov 2026', items: '1 Items', total: 'Rs.12,400', payment: 'Refunded', status: 'Refunded' },
-    { id: 'AL11029', customer: 'Vinod Canda', date: '20 Nov 2026', items: '1 Items', total: 'Rs.12,400', payment: 'Paid', status: 'Cancelled' },
-    { id: 'AL11027', customer: 'Vinod Canda', date: '20 Nov 2026', items: '3 Items', total: 'Rs.12,400', payment: 'Paid', status: 'Completed' }
-  ]);
+  const [orders, setOrders] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aleyna_admin_orders');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.warn('Error reading cached admin orders:', e);
+    }
+    return [
+      { id: 'AL11025', customer: 'Vinod Canda', date: '20 Nov 2026', items: '2 Items', total: 'Rs.12,400', payment: 'Paid', status: 'Shipped' },
+      { id: 'AL1106', customer: 'Vinod Canda', date: '20 Nov 2026', items: '1 Items', total: 'Rs.12,400', payment: 'Unpaid', status: 'Pending' },
+      { id: 'AL11028', customer: 'Vinod Canda', date: '20 Nov 2026', items: '1 Items', total: 'Rs.12,400', payment: 'Refunded', status: 'Refunded' },
+      { id: 'AL11029', customer: 'Vinod Canda', date: '20 Nov 2026', items: '1 Items', total: 'Rs.12,400', payment: 'Paid', status: 'Cancelled' },
+      { id: 'AL11027', customer: 'Vinod Canda', date: '20 Nov 2026', items: '3 Items', total: 'Rs.12,400', payment: 'Paid', status: 'Completed' }
+    ];
+  });
 
-  const [returns, setReturns] = useState([
-    { id: 'RT11025', customer: 'Vinod Canda', date: '20 Nov 2026', items: '2 Items', total: 'Rs.12,400', status: 'Awaiting Product' },
-    { id: 'RT11025', customer: 'Vinod Canda', date: '20 Nov 2026', items: '2 Items', total: 'Rs.12,400', status: 'Inspecting' },
-    { id: 'RT11027', customer: 'Vinod Canda', date: '20 Nov 2026', items: '3 Items', total: 'Rs.12,400', status: 'Completed' }
-  ]);
+  const [returns, setReturns] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aleyna_admin_returns');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.warn('Error reading cached admin returns:', e);
+    }
+    return [
+      { id: 'RT11025', customer: 'Vinod Canda', date: '20 Nov 2026', items: '2 Items', total: 'Rs.12,400', status: 'Awaiting Product' },
+      { id: 'RT11025', customer: 'Vinod Canda', date: '20 Nov 2026', items: '2 Items', total: 'Rs.12,400', status: 'Inspecting' },
+      { id: 'RT11027', customer: 'Vinod Canda', date: '20 Nov 2026', items: '3 Items', total: 'Rs.12,400', status: 'Completed' }
+    ];
+  });
 
-  const [dashboardStats, setDashboardStats] = useState({
-    totalRevenue: 'Rs.124,500',
-    totalOrders: 28,
-    totalProducts: 48,
-    totalCustomers: 120,
-    statusDistribution: { shipped: 8, processing: 4, delivering: 2, completed: 14 }
+  const [dashboardStats, setDashboardStats] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aleyna_admin_stats');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (e) {
+      console.warn('Error reading cached admin stats:', e);
+    }
+    return {
+      totalRevenue: 'Rs.0',
+      totalOrders: 0,
+      todayOrders: 0,
+      totalProducts: 0,
+      activeProducts: 0,
+      totalCustomers: 0,
+      storePerformance: '100%',
+      statusDistribution: { shipped: 0, processing: 0, delivering: 0, completed: 0, pending: 0, cancelled: 0 }
+    };
   });
 
   const [selectedOrderId, setSelectedOrderId] = useState('AL11025');
@@ -194,14 +230,29 @@ export const AdminProvider = ({ children }) => {
 
       if (ordsRes.status === 'fulfilled' && ordsRes.value?.success && ordsRes.value.orders?.length) {
         setOrders(ordsRes.value.orders);
+        try {
+          localStorage.setItem('aleyna_admin_orders', JSON.stringify(ordsRes.value.orders));
+        } catch (e) {
+          console.warn('Failed to cache admin orders:', e);
+        }
       }
 
       if (retsRes.status === 'fulfilled' && retsRes.value?.success && retsRes.value.returns?.length) {
         setReturns(retsRes.value.returns);
+        try {
+          localStorage.setItem('aleyna_admin_returns', JSON.stringify(retsRes.value.returns));
+        } catch (e) {
+          console.warn('Failed to cache admin returns:', e);
+        }
       }
 
       if (statsRes.status === 'fulfilled' && statsRes.value?.success && statsRes.value.stats) {
         setDashboardStats(statsRes.value.stats);
+        try {
+          localStorage.setItem('aleyna_admin_stats', JSON.stringify(statsRes.value.stats));
+        } catch (e) {
+          console.warn('Failed to cache admin stats:', e);
+        }
       }
     } catch (e) {
       console.warn('Real-time backend poll warning:', e.message);
@@ -229,12 +280,17 @@ export const AdminProvider = ({ children }) => {
       console.log('⚡ [Admin Real-Time] collections:changed event received');
       refreshData();
     };
+    const handleReturns = () => {
+      console.log('⚡ [Admin Real-Time] returns:changed event received');
+      refreshData();
+    };
     const handleDashboard = () => {
       console.log('⚡ [Admin Real-Time] dashboard:changed event received');
       refreshData();
     };
 
     socket.on('orders:changed', handleOrders);
+    socket.on('returns:changed', handleReturns);
     socket.on('products:changed', handleProducts);
     socket.on('categories:changed', handleCategories);
     socket.on('collections:changed', handleCollections);
@@ -247,6 +303,7 @@ export const AdminProvider = ({ children }) => {
 
     return () => {
       socket.off('orders:changed', handleOrders);
+      socket.off('returns:changed', handleReturns);
       socket.off('products:changed', handleProducts);
       socket.off('categories:changed', handleCategories);
       socket.off('collections:changed', handleCollections);

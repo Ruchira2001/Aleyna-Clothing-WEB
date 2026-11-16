@@ -17,8 +17,14 @@ import cropBackImg from '../assets/black-satin-crop-back.png';
 export const ProductsPage = () => {
   const { navigateTo, products = [], deleteProduct, bulkDeleteProducts, setEditingProduct } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [sortOption, setSortOption] = useState('name-asc');
   const [selectedItems, setSelectedItems] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(6);
+
+  // Extract unique categories dynamically from products
+  const availableCategories = ['All', ...Array.from(new Set(products.map(p => p.category).filter(Boolean)))];
 
   const handleSelectAll = (e) => {
     if (e.target.checked) {
@@ -34,10 +40,40 @@ export const ProductsPage = () => {
     );
   };
 
-  const filteredProducts = products.filter((p) => 
-    p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    p.category.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Filter & Sort
+  const filteredProducts = products
+    .filter((p) => {
+      const q = searchQuery.toLowerCase();
+      const matchesSearch = 
+        !q ||
+        (p.name && p.name.toLowerCase().includes(q)) ||
+        (p.category && p.category.toLowerCase().includes(q)) ||
+        (p.code && p.code.toLowerCase().includes(q)) ||
+        (p.raw && p.raw.code && p.raw.code.toLowerCase().includes(q));
+
+      const matchesCat = categoryFilter === 'All' || (p.category && p.category.toLowerCase() === categoryFilter.toLowerCase());
+      return matchesSearch && matchesCat;
+    })
+    .sort((a, b) => {
+      if (sortOption === 'name-asc') {
+        return (a.name || '').localeCompare(b.name || '');
+      } else if (sortOption === 'name-desc') {
+        return (b.name || '').localeCompare(a.name || '');
+      } else if (sortOption === 'price-asc') {
+        const pA = parseFloat(String(a.price || 0).replace(/[^0-9.]/g, '')) || 0;
+        const pB = parseFloat(String(b.price || 0).replace(/[^0-9.]/g, '')) || 0;
+        return pA - pB;
+      } else if (sortOption === 'price-desc') {
+        const pA = parseFloat(String(a.price || 0).replace(/[^0-9.]/g, '')) || 0;
+        const pB = parseFloat(String(b.price || 0).replace(/[^0-9.]/g, '')) || 0;
+        return pB - pA;
+      }
+      return 0;
+    });
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+  const validCurrentPage = Math.min(currentPage, totalPages);
+  const paginatedProducts = filteredProducts.slice((validCurrentPage - 1) * pageSize, validCurrentPage * pageSize);
 
   return (
     <div 
@@ -96,29 +132,54 @@ export const ProductsPage = () => {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search Products"
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Search Products by name or category"
             className="w-full h-full pl-[56px] pr-6 rounded-[35px] border border-[#EEEEEE] text-[14px] text-[#414143] placeholder-[#414143] font-normal tracking-[-0.05em] bg-white focus:outline-none focus:border-[#000000] transition-colors"
           />
         </div>
 
         {/* Right Action Filter Buttons */}
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className="h-[48px] px-5 rounded-[35px] border border-[#EEEEEE] bg-white hover:bg-[#FAFAFA] active:bg-[#F2F2F2] flex items-center gap-2 text-[14px] font-medium tracking-[-0.05em] text-[#000000] transition-colors cursor-pointer"
-          >
-            <Menu className="w-4 h-4 text-[#000000]" strokeWidth={2} />
-            <span>Show All Products</span>
-          </button>
+          {/* Category Filter Dropdown */}
+          <div className="relative">
+            <select
+              value={categoryFilter}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="h-[48px] px-5 pl-10 pr-8 rounded-[35px] border border-[#EEEEEE] bg-white hover:bg-[#FAFAFA] active:bg-[#F2F2F2] text-[14px] font-medium tracking-[-0.05em] text-[#000000] transition-colors cursor-pointer appearance-none outline-none"
+            >
+              <option value="All">Show All Products</option>
+              {availableCategories.filter(c => c !== 'All').map(cat => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+            <Menu className="w-4 h-4 text-[#000000] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={2} />
+            <ChevronDown className="w-4 h-4 text-[#000000] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
 
-          <button
-            type="button"
-            className="h-[48px] px-5 rounded-[35px] border border-[#EEEEEE] bg-white hover:bg-[#FAFAFA] active:bg-[#F2F2F2] flex items-center gap-2 text-[14px] font-medium tracking-[-0.05em] text-[#000000] transition-colors cursor-pointer"
-          >
-            <Filter className="w-4 h-4 text-[#000000]" strokeWidth={2} />
-            <span>Sort by name A-Z</span>
-          </button>
+          {/* Sort Dropdown */}
+          <div className="relative">
+            <select
+              value={sortOption}
+              onChange={(e) => {
+                setSortOption(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="h-[48px] px-5 pl-10 pr-8 rounded-[35px] border border-[#EEEEEE] bg-white hover:bg-[#FAFAFA] active:bg-[#F2F2F2] text-[14px] font-medium tracking-[-0.05em] text-[#000000] transition-colors cursor-pointer appearance-none outline-none"
+            >
+              <option value="name-asc">Sort by name A-Z</option>
+              <option value="name-desc">Sort by name Z-A</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+            </select>
+            <Filter className="w-4 h-4 text-[#000000] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={2} />
+            <ChevronDown className="w-4 h-4 text-[#000000] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
         </div>
       </div>
 
@@ -131,8 +192,14 @@ export const ProductsPage = () => {
                 <th className="py-4 px-6 w-12 text-center">
                   <input
                     type="checkbox"
-                    checked={selectedItems.length === products.length}
-                    onChange={handleSelectAll}
+                    checked={selectedItems.length > 0 && selectedItems.length === paginatedProducts.length}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedItems(paginatedProducts.map((p) => p.id));
+                      } else {
+                        setSelectedItems([]);
+                      }
+                    }}
                     className="w-4 h-4 rounded border-[#D0D0D0] text-black focus:ring-black cursor-pointer"
                   />
                 </th>
@@ -144,150 +211,170 @@ export const ProductsPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#ECECEC] bg-white text-[14px]">
-              {filteredProducts.map((product) => {
-                const isChecked = selectedItems.includes(product.id);
-                return (
-                  <tr 
-                    key={product.id} 
-                    onClick={() => {
-                      if (setEditingProduct) setEditingProduct(product.raw || product);
-                      navigateTo('add-product');
-                    }}
-                    className="hover:bg-[#FAFAFA]/80 transition-colors cursor-pointer"
-                  >
-                    {/* Checkbox */}
-                    <td className="py-4 px-6 text-center" onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => handleSelectItem(product.id)}
-                        className="w-4 h-4 rounded border-[#D0D0D0] text-black focus:ring-black cursor-pointer"
-                      />
-                    </td>
+              {paginatedProducts.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-[#7F7E83] text-[14px]">
+                    No products found matching your search or filters.
+                  </td>
+                </tr>
+              ) : (
+                paginatedProducts.map((product) => {
+                  const isChecked = selectedItems.includes(product.id);
+                  return (
+                    <tr 
+                      key={product.id} 
+                      onClick={() => {
+                        if (setEditingProduct) setEditingProduct(product.raw || product);
+                        navigateTo('add-product');
+                      }}
+                      className="hover:bg-[#FAFAFA]/80 transition-colors cursor-pointer"
+                    >
+                      {/* Checkbox */}
+                      <td className="py-4 px-6 text-center" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => handleSelectItem(product.id)}
+                          className="w-4 h-4 rounded border-[#D0D0D0] text-black focus:ring-black cursor-pointer"
+                        />
+                      </td>
 
-                    {/* Product Name & Category */}
-                    <td className="py-4 px-6">
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-12 h-14 bg-neutral-100 rounded-[8px] overflow-hidden shrink-0 border border-neutral-200">
-                          <img
-                            src={product.image}
-                            alt={product.name}
-                            className="w-full h-full object-cover"
-                          />
+                      {/* Product Name & Category */}
+                      <td className="py-4 px-6">
+                        <div className="flex items-center gap-3.5">
+                          <div className="w-12 h-14 bg-neutral-100 rounded-[8px] overflow-hidden shrink-0 border border-neutral-200">
+                            <img
+                              src={product.image}
+                              alt={product.name}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="flex flex-col">
+                            <span className="font-normal text-[15px] text-[#000000] leading-tight hover:underline">
+                              {product.name}
+                            </span>
+                            <span className="text-[12px] text-[#7F7E83] mt-1 leading-tight">
+                              {product.category}
+                            </span>
+                          </div>
                         </div>
-                        <div className="flex flex-col">
-                          <span className="font-normal text-[15px] text-[#000000] leading-tight hover:underline">
-                            {product.name}
-                          </span>
-                          <span className="text-[12px] text-[#7F7E83] mt-1 leading-tight">
-                            {product.category}
-                          </span>
+                      </td>
+
+                      {/* Status Badge */}
+                      <td className="py-4 px-6 text-center">
+                        <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-[12px] font-normal bg-[#E8F8EE] text-[#1E9A4B]">
+                          {product.status}
+                        </span>
+                      </td>
+
+                      {/* Price */}
+                      <td className="py-4 px-6 text-[14px] text-[#000000] font-normal">
+                        {product.price}
+                      </td>
+
+                      {/* Inventory */}
+                      <td className="py-4 px-6 text-[14px] text-[#000000] font-normal">
+                        {product.inventory}
+                      </td>
+
+                      {/* Action */}
+                      <td className="py-4 px-6 text-center" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (setEditingProduct) setEditingProduct(product.raw || product);
+                              navigateTo('add-product');
+                            }}
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent"
+                            title="Edit Product"
+                          >
+                            <Edit3 className="w-4 h-4 stroke-[1.8]" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (window.confirm(`Delete product "${product.name}"?`)) {
+                                await deleteProduct(product.id);
+                              }
+                            }}
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer border-none bg-transparent"
+                            title="Delete Product"
+                          >
+                            <Trash2 className="w-4 h-4 stroke-[1.8]" />
+                          </button>
                         </div>
-                      </div>
-                    </td>
-
-                    {/* Status Badge */}
-                    <td className="py-4 px-6 text-center">
-                      <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-[12px] font-normal bg-[#E8F8EE] text-[#1E9A4B]">
-                        {product.status}
-                      </span>
-                    </td>
-
-                    {/* Price */}
-                    <td className="py-4 px-6 text-[14px] text-[#000000] font-normal">
-                      {product.price}
-                    </td>
-
-                    {/* Inventory */}
-                    <td className="py-4 px-6 text-[14px] text-[#000000] font-normal">
-                      {product.inventory}
-                    </td>
-
-                    {/* Action */}
-                    <td className="py-4 px-6 text-center" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (setEditingProduct) setEditingProduct(product.raw || product);
-                            navigateTo('add-product');
-                          }}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent"
-                          title="Edit Product"
-                        >
-                          <Edit3 className="w-4 h-4 stroke-[1.8]" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (window.confirm(`Delete product "${product.name}"?`)) {
-                              await deleteProduct(product.id);
-                            }
-                          }}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer border-none bg-transparent"
-                          title="Delete Product"
-                        >
-                          <Trash2 className="w-4 h-4 stroke-[1.8]" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Pages Bottom Pagination Footer matching Screenshot */}
+      {/* Pages Bottom Pagination Footer */}
       <div className="w-full border-t border-[#EEEEEE] mt-6 pt-5 pb-2 flex items-center justify-between text-[14px] text-[#7F7E83]">
         {/* Left: Page count */}
         <div className="text-[14px] font-normal text-[#7F7E83]">
-          Page of 1 of 8
+          Page {validCurrentPage} of {totalPages}
         </div>
 
         {/* Center: Pagination controls */}
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="w-8 h-8 rounded-full border border-[#EEEEEE] bg-white hover:border-black flex items-center justify-center text-[#7F7E83] hover:text-black cursor-pointer transition-colors"
+            disabled={validCurrentPage <= 1}
+            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+            className="w-8 h-8 rounded-full border border-[#EEEEEE] bg-white hover:border-black flex items-center justify-center text-[#7F7E83] hover:text-black cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             title="Previous Page"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <button
-            type="button"
-            className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center text-[13px] font-medium"
-          >
-            1
-          </button>
-          {[2, 3, 4, 5, 6].map((num) => (
+          
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((pNum) => (
             <button
-              key={num}
+              key={pNum}
               type="button"
-              onClick={() => setCurrentPage(num)}
-              className="w-8 h-8 rounded-full text-[#7F7E83] hover:text-black flex items-center justify-center text-[13px] cursor-pointer hover:bg-neutral-100 transition-colors"
+              onClick={() => setCurrentPage(pNum)}
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-medium cursor-pointer transition-colors ${
+                validCurrentPage === pNum
+                  ? 'bg-black text-white'
+                  : 'text-[#7F7E83] hover:text-black hover:bg-neutral-100'
+              }`}
             >
-              {num}
+              {pNum}
             </button>
           ))}
+
           <button
             type="button"
-            className="w-8 h-8 rounded-full border border-[#EEEEEE] bg-white hover:border-black flex items-center justify-center text-[#7F7E83] hover:text-black cursor-pointer transition-colors"
+            disabled={validCurrentPage >= totalPages}
+            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+            className="w-8 h-8 rounded-full border border-[#EEEEEE] bg-white hover:border-black flex items-center justify-center text-[#7F7E83] hover:text-black cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             title="Next Page"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Right: Data per table with ChevronDown on the LEFT */}
-        <button
-          type="button"
-          className="flex items-center gap-2.5 h-[38px] px-4 rounded-[35px] border border-[#EEEEEE] text-[13px] text-[#000000] bg-white cursor-pointer hover:bg-neutral-50 transition-colors"
-        >
-          <ChevronDown className="w-4 h-4 text-[#000000] stroke-[1.8]" />
-          <span>6 Data per table</span>
-        </button>
+        {/* Right: Data per table selector with ChevronDown on the LEFT */}
+        <div className="relative">
+          <select
+            value={pageSize}
+            onChange={(e) => {
+              setPageSize(Number(e.target.value));
+              setCurrentPage(1);
+            }}
+            className="flex items-center h-[38px] pl-8 pr-4 rounded-[35px] border border-[#EEEEEE] text-[13px] text-[#000000] bg-white cursor-pointer hover:bg-neutral-50 transition-colors appearance-none outline-none font-medium"
+          >
+            <option value={6}>6 Data per table</option>
+            <option value={8}>8 Data per table</option>
+            <option value={10}>10 Data per table</option>
+          </select>
+          <ChevronDown className="w-4 h-4 text-[#000000] stroke-[1.8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        </div>
       </div>
     </div>
   );
