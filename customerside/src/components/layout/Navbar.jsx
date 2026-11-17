@@ -210,8 +210,7 @@ export const Navbar = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setIsCartOpen(false);
-                  navigateTo('checkout', 'All', 0);
+                  setIsCartOpen(true);
                 }}
                 className={`relative cursor-pointer transition-transform hover:scale-110 focus:outline-none flex items-center justify-center ${desktopTextColorClass}`}
                 style={{ width: '16px', height: '16px' }}

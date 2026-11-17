@@ -140,11 +140,11 @@ export const CartProvider = ({ children }) => {
             key: itemKey,
             id: product.id,
             name: product.name,
-            code: product.code,
+            code: product.code || product.details?.productCode || 'ANA-10033/T',
             category: product.category,
             price: product.price,
             formattedPrice: product.formattedPrice,
-            image: product.images?.[0] || '',
+            image: product.images?.[0] || product.image || '',
             size,
             color: selectedColor,
             quantity
@@ -153,8 +153,8 @@ export const CartProvider = ({ children }) => {
       }
     });
 
-    setIsCartOpen(false);
-    navigateTo('checkout', 'All', 0);
+    setIsCartOpen(true);
+    showToast('Added to cart');
   };
 
   const updateQuantity = (key, delta) => {
