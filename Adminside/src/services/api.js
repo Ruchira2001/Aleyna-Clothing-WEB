@@ -19,6 +19,64 @@ export const adminApi = {
     return res.json();
   },
 
+  getMe: async () => {
+    const res = await fetch(`${API_BASE}/auth/me`, {
+      headers: getAuthHeaders()
+    });
+    return res.json();
+  },
+
+  updateAdminProfile: async (profileData) => {
+    const res = await fetch(`${API_BASE}/auth/admin-profile`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(profileData)
+    });
+    return res.json();
+  },
+
+  // Customers
+  getCustomers: async (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    const res = await fetch(`${API_BASE}/customers${query ? `?${query}` : ''}`, {
+      headers: getAuthHeaders()
+    });
+    return res.json();
+  },
+
+  getCustomerById: async (id) => {
+    const res = await fetch(`${API_BASE}/customers/${id}`, {
+      headers: getAuthHeaders()
+    });
+    return res.json();
+  },
+
+  createCustomer: async (customerData) => {
+    const res = await fetch(`${API_BASE}/customers`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(customerData)
+    });
+    return res.json();
+  },
+
+  updateCustomer: async (id, customerData) => {
+    const res = await fetch(`${API_BASE}/customers/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(customerData)
+    });
+    return res.json();
+  },
+
+  deleteCustomer: async (id) => {
+    const res = await fetch(`${API_BASE}/customers/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    return res.json();
+  },
+
   // Products
   getProducts: async (params = {}) => {
     const query = new URLSearchParams(params).toString();

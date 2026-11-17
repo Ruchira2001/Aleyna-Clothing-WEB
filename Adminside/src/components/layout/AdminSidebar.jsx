@@ -6,12 +6,15 @@ import {
   ShoppingBag, 
   ChevronUp, 
   ChevronDown,
-  LogOut
+  LogOut,
+  Users,
+  User
 } from 'lucide-react';
 import logoImage from '../../assets/Aleyna-dark.png';
+import adminAvatar from '../../assets/9055993 1.png';
 
 export const AdminSidebar = () => {
-  const { currentView, navigateTo, logout } = useAdmin();
+  const { currentView, navigateTo, logout, adminUser } = useAdmin();
   const [catalogOpen, setCatalogOpen] = useState(
     currentView === 'products' || currentView === 'categories' || currentView === 'collections' || currentView === 'add-product' || currentView === 'add-category' || currentView === 'add-collection'
   );
@@ -146,18 +149,65 @@ export const AdminSidebar = () => {
             <ShoppingBag className={`w-4 h-4 shrink-0 ${currentView === 'orders' || currentView === 'order-detail' ? 'text-[#0F0F0F]' : 'text-[#7F7E83]'}`} strokeWidth={1.8} />
             <span className={currentView === 'orders' || currentView === 'order-detail' ? 'text-[#0F0F0F]' : 'text-[#7F7E83]'}>Orders</span>
           </button>
+
+          {/* Customers Button */}
+          <button
+            type="button"
+            onClick={() => navigateTo('customers')}
+            className={`w-[250px] h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[12px] font-medium tracking-[-0.05em] transition-colors cursor-pointer border-none text-left ${
+              currentView === 'customers'
+                ? 'bg-white text-[#0F0F0F] shadow-[0_1px_2px_rgba(0,0,0,0.03)]'
+                : 'bg-transparent text-[#7F7E83] hover:text-[#0F0F0F] hover:bg-neutral-200/50'
+            }`}
+          >
+            <Users className={`w-4 h-4 shrink-0 ${currentView === 'customers' ? 'text-[#0F0F0F]' : 'text-[#7F7E83]'}`} strokeWidth={1.8} />
+            <span className={currentView === 'customers' ? 'text-[#0F0F0F]' : 'text-[#7F7E83]'}>Customers</span>
+          </button>
+
+          {/* Account Button */}
+          <button
+            type="button"
+            onClick={() => navigateTo('account')}
+            className={`w-[250px] h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[12px] font-medium tracking-[-0.05em] transition-colors cursor-pointer border-none text-left ${
+              currentView === 'account'
+                ? 'bg-white text-[#0F0F0F] shadow-[0_1px_2px_rgba(0,0,0,0.03)]'
+                : 'bg-transparent text-[#7F7E83] hover:text-[#0F0F0F] hover:bg-neutral-200/50'
+            }`}
+          >
+            <User className={`w-4 h-4 shrink-0 ${currentView === 'account' ? 'text-[#0F0F0F]' : 'text-[#7F7E83]'}`} strokeWidth={1.8} />
+            <span className={currentView === 'account' ? 'text-[#0F0F0F]' : 'text-[#7F7E83]'}>Account</span>
+          </button>
         </nav>
       </div>
 
-      {/* Sidebar Footer: Quick Sign out */}
-      <div className="pt-4 border-t border-[#ECECEC] px-1">
+      {/* Sidebar Footer: Profile info & Sign out matching Screenshot */}
+      <div className="pt-3 border-t border-[#ECECEC] px-1 flex items-center justify-between">
+        <div 
+          onClick={() => navigateTo('account')}
+          className="flex items-center gap-2.5 cursor-pointer hover:opacity-85 transition-opacity"
+        >
+          <img
+            src={adminAvatar}
+            alt="Admin"
+            className="w-10 h-10 rounded-full object-cover shrink-0 border border-[#E5E5E5]"
+          />
+          <div className="flex flex-col text-left">
+            <span className="text-[13px] font-medium text-[#0F0F0F] leading-tight">
+              {adminUser?.name || 'S.Perera'}
+            </span>
+            <span className="text-[11px] font-normal text-[#7F7E83] leading-tight mt-0.5">
+              Admin
+            </span>
+          </div>
+        </div>
+
         <button
           type="button"
           onClick={logout}
-          className="w-full h-[32px] px-2 rounded-[6px] flex items-center gap-2 text-[12px] font-medium text-[#7F7E83] hover:text-red-600 hover:bg-red-50/60 transition-colors cursor-pointer border-none bg-transparent"
+          title="Sign Out"
+          className="w-8 h-8 rounded-full flex items-center justify-center text-[#0F0F0F] hover:text-red-600 hover:bg-neutral-200/50 transition-colors cursor-pointer border-none bg-transparent"
         >
-          <LogOut className="w-4 h-4" />
-          <span>Sign Out</span>
+          <LogOut className="w-4 h-4" strokeWidth={1.8} />
         </button>
       </div>
     </aside>

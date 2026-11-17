@@ -133,6 +133,21 @@ export const AdminProvider = ({ children }) => {
     ];
   });
 
+  const [customers, setCustomers] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aleyna_admin_customers');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.warn('Error reading cached admin customers:', e);
+    }
+    return [
+      { id: '1', customerId: 'CUS001', name: 'Vinod Canda', contact: '+94 70 232 2222', email: 'vinodchand@gmail.com', orders: '4 Orders', ordersCount: 4, totalSpent: 33150, formattedSpent: 'Rs.33,150', status: 'VIP', city: 'Colombo' }
+    ];
+  });
+
   const [dashboardStats, setDashboardStats] = useState(() => {
     try {
       const saved = localStorage.getItem('aleyna_admin_stats');
@@ -164,13 +179,14 @@ export const AdminProvider = ({ children }) => {
   // Load live data from Backend API
   const refreshData = useCallback(async () => {
     try {
-      const [prodsRes, catsRes, colsRes, ordsRes, retsRes, statsRes] = await Promise.allSettled([
+      const [prodsRes, catsRes, colsRes, ordsRes, retsRes, statsRes, custsRes] = await Promise.allSettled([
         adminApi.getProducts(),
         adminApi.getCategories(),
         adminApi.getCollections(),
         adminApi.getOrders(),
         adminApi.getReturns(),
-        adminApi.getDashboardStats()
+        adminApi.getDashboardStats(),
+        adminApi.getCustomers()
       ]);
 
       if (prodsRes.status === 'fulfilled' && prodsRes.value?.success && prodsRes.value.products?.length) {
@@ -254,6 +270,15 @@ export const AdminProvider = ({ children }) => {
           console.warn('Failed to cache admin stats:', e);
         }
       }
+
+      if (custsRes.status === 'fulfilled' && custsRes.value?.success && custsRes.value.customers?.length) {
+        setCustomers(custsRes.value.customers);
+        try {
+          localStorage.setItem('aleyna_admin_customers', JSON.stringify(custsRes.value.customers));
+        } catch (e) {
+          console.warn('Failed to cache admin customers:', e);
+        }
+      }
     } catch (e) {
       console.warn('Real-time backend poll warning:', e.message);
     }
@@ -288,6 +313,16 @@ export const AdminProvider = ({ children }) => {
       console.log('⚡ [Admin Real-Time] dashboard:changed event received');
       refreshData();
     };
+    const handleCustomers = () => {
+      console.log('⚡ [Admin Real-Time] customers:changed event received');
+      refreshData();
+    };
+    const handleAdminUpdated = (updatedAdmin) => {
+      console.log('⚡ [Admin Real-Time] admin:updated event received');
+      if (updatedAdmin) {
+        setAdminUser(prev => ({ ...(prev || {}), ...updatedAdmin }));
+      }
+    };
 
     socket.on('orders:changed', handleOrders);
     socket.on('returns:changed', handleReturns);
@@ -295,6 +330,8 @@ export const AdminProvider = ({ children }) => {
     socket.on('categories:changed', handleCategories);
     socket.on('collections:changed', handleCollections);
     socket.on('dashboard:changed', handleDashboard);
+    socket.on('customers:changed', handleCustomers);
+    socket.on('admin:updated', handleAdminUpdated);
 
     // Fallback polling interval every 30 seconds
     const interval = setInterval(() => {
@@ -308,6 +345,8 @@ export const AdminProvider = ({ children }) => {
       socket.off('categories:changed', handleCategories);
       socket.off('collections:changed', handleCollections);
       socket.off('dashboard:changed', handleDashboard);
+      socket.off('customers:changed', handleCustomers);
+      socket.off('admin:updated', handleAdminUpdated);
       clearInterval(interval);
     };
   }, [refreshData]);
@@ -637,6 +676,62 @@ export const AdminProvider = ({ children }) => {
     setReturns(prev => prev.map(r => r.id === id ? { ...r, status } : r));
   };
 
+  const updateAdminProfile = async (profileData) => {
+    try {
+      const res = await adminApi.updateAdminProfile(profileData);
+      if (res && res.success) {
+        if (res.token) {
+          localStorage.setItem('aleyna_admin_token', res.token);
+        }
+        setAdminUser(res.adminUser);
+        localStorage.setItem('aleyna_admin_user', JSON.stringify(res.adminUser));
+        return { success: true, message: res.message || 'Account details updated successfully', adminUser: res.adminUser };
+      }
+      return { success: false, message: res?.message || 'Failed to update account details' };
+    } catch (err) {
+      return { success: false, message: err.message || 'Error updating account details' };
+    }
+  };
+
+  const addCustomer = async (customerData) => {
+    try {
+      const res = await adminApi.createCustomer(customerData);
+      if (res && res.success) {
+        await refreshData();
+        return res;
+      }
+      return res;
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
+  };
+
+  const updateCustomer = async (id, customerData) => {
+    try {
+      const res = await adminApi.updateCustomer(id, customerData);
+      if (res && res.success) {
+        await refreshData();
+        return res;
+      }
+      return res;
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
+  };
+
+  const deleteCustomer = async (id) => {
+    try {
+      const res = await adminApi.deleteCustomer(id);
+      if (res && res.success) {
+        await refreshData();
+        return res;
+      }
+      return res;
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
+  };
+
   return (
     <AdminContext.Provider
       value={{
@@ -655,6 +750,7 @@ export const AdminProvider = ({ children }) => {
         collections,
         orders,
         returns,
+        customers,
         dashboardStats,
         selectedOrderId,
         setSelectedOrderId,
@@ -679,6 +775,10 @@ export const AdminProvider = ({ children }) => {
         updateOrderStatus,
         updateDeliveryTracking,
         updateReturnStatus,
+        updateAdminProfile,
+        addCustomer,
+        updateCustomer,
+        deleteCustomer,
         refreshData
       }}
     >

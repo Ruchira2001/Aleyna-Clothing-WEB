@@ -251,3 +251,95 @@ exports.updateProfile = async (req, res, next) => {
   }
 };
 
+// @desc    Update admin account profile and password
+// @route   PUT /api/auth/admin-profile
+// @access  Private (Admin)
+exports.updateAdminProfile = async (req, res, next) => {
+  try {
+    const { name, firstName, lastName, email, phone, newPassword } = req.body;
+
+    const admin = await User.findById(req.user.id).select('+password');
+    if (!admin) {
+      return res.status(404).json({
+        success: false,
+        message: 'Admin account not found'
+      });
+    }
+
+    if (name) {
+      const parts = name.trim().split(' ');
+      admin.firstName = parts[0] || 'Admin';
+      admin.lastName = parts.slice(1).join(' ') || '';
+    } else {
+      if (firstName) admin.firstName = firstName.trim();
+      if (lastName !== undefined) admin.lastName = lastName.trim();
+    }
+
+    if (email && email.toLowerCase() !== admin.email) {
+      const existing = await User.findOne({ email: email.toLowerCase() });
+      if (existing && existing._id.toString() !== admin._id.toString()) {
+        return res.status(400).json({
+          success: false,
+          message: 'An account with this email already exists'
+        });
+      }
+      admin.email = email.toLowerCase();
+    }
+
+    if (phone !== undefined) {
+      admin.phone = phone.trim();
+    }
+
+    if (newPassword && newPassword.trim()) {
+      if (newPassword.trim().length < 6) {
+        return res.status(400).json({
+          success: false,
+          message: 'Password must be at least 6 characters long'
+        });
+      }
+      admin.password = newPassword.trim();
+    }
+
+    await admin.save();
+
+    // Generate fresh token
+    const token = admin.generateAuthToken();
+
+    const fullName = `${admin.firstName} ${admin.lastName}`.trim();
+    const adminData = {
+      id: admin._id,
+      name: fullName,
+      firstName: admin.firstName,
+      lastName: admin.lastName,
+      email: admin.email,
+      phone: admin.phone,
+      role: admin.role,
+      lastLogin: admin.lastLogin
+    };
+
+    // Emit Real-Time Socket Event
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('admin:updated', adminData);
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Account details updated successfully',
+      token,
+      adminUser: adminData
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  register: exports.register,
+  login: exports.login,
+  adminLogin: exports.adminLogin,
+  getMe: exports.getMe,
+  updateProfile: exports.updateProfile,
+  updateAdminProfile: exports.updateAdminProfile
+};
+

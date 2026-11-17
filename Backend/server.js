@@ -93,6 +93,7 @@ app.use('/api/categories', require('./routes/categoryRoutes'));
 app.use('/api/collections', require('./routes/collectionRoutes'));
 app.use('/api/orders', require('./routes/orderRoutes'));
 app.use('/api/returns', require('./routes/returnRoutes'));
+app.use('/api/customers', require('./routes/customerRoutes'));
 app.use('/api/cart', require('./routes/cartRoutes'));
 app.use('/api/dashboard', require('./routes/dashboardRoutes'));
 app.use('/api/upload', require('./routes/uploadRoutes'));

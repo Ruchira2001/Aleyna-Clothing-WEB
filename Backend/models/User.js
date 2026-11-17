@@ -18,7 +18,7 @@ const userSchema = new mongoose.Schema({
   },
   lastName: {
     type: String,
-    required: [true, 'Please provide last name'],
+    default: '',
     trim: true
   },
   email: {
@@ -38,6 +38,12 @@ const userSchema = new mongoose.Schema({
   phone: {
     type: String,
     default: '',
+    trim: true
+  },
+  customerId: {
+    type: String,
+    unique: true,
+    sparse: true,
     trim: true
   },
   role: {
@@ -66,8 +72,28 @@ const userSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Pre-save password hash
+// Pre-save password hash and customerId generation
 userSchema.pre('save', async function (next) {
+  if (this.role === 'customer' && !this.customerId) {
+    try {
+      const lastCustomer = await mongoose.model('User').findOne({ 
+        role: 'customer',
+        customerId: { $regex: /^CUS\d+$/ } 
+      }).sort({ customerId: -1 });
+
+      let nextNum = 1;
+      if (lastCustomer && lastCustomer.customerId) {
+        const match = lastCustomer.customerId.match(/^CUS(\d+)$/);
+        if (match) {
+          nextNum = parseInt(match[1], 10) + 1;
+        }
+      }
+      this.customerId = `CUS${String(nextNum).padStart(3, '0')}`;
+    } catch (err) {
+      console.warn('Error auto-generating customerId:', err);
+    }
+  }
+
   if (!this.isModified('password')) {
     return next();
   }

@@ -10,3 +10,5 @@ export { OrdersPage } from './OrdersPage';
 export { OrderDetailPage } from './OrderDetailPage';
 export { ReturnsPage } from './ReturnsPage';
 export { ReturnDetailPage } from './ReturnDetailPage';
+export { CustomersPage } from './CustomersPage';
+export { AccountPage } from './AccountPage';

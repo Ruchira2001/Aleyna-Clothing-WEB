@@ -10,7 +10,9 @@ import {
   CollectionsPage,
   AddCollectionPage,
   OrdersPage,
-  OrderDetailPage
+  OrderDetailPage,
+  CustomersPage,
+  AccountPage
 } from './pages';
 import { AdminSidebar } from './components/layout/AdminSidebar';
 
@@ -42,6 +44,8 @@ function App() {
         {currentView === 'add-collection' && <AddCollectionPage />}
         {currentView === 'orders' && <OrdersPage />}
         {currentView === 'order-detail' && <OrderDetailPage />}
+        {currentView === 'customers' && <CustomersPage />}
+        {currentView === 'account' && <AccountPage />}
         {currentView === 'dashboard' && <DashboardPage />}
       </main>
     </div>
