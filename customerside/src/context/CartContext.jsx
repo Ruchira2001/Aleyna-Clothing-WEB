@@ -43,6 +43,7 @@ export const CartProvider = ({ children }) => {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   
   // Navigation & filtering state
@@ -208,6 +209,7 @@ export const CartProvider = ({ children }) => {
     }
     setIsMenuOpen(false);
     setIsCartOpen(false);
+    setIsFilterOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -237,6 +239,8 @@ export const CartProvider = ({ children }) => {
         setIsSearchOpen,
         isMenuOpen,
         setIsMenuOpen,
+        isFilterOpen,
+        setIsFilterOpen,
         selectedProduct,
         setSelectedProduct,
         currentView,

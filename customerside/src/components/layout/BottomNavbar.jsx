@@ -7,7 +7,8 @@ export const BottomNavbar = () => {
     navigateTo,
     setIsSearchOpen,
     setIsCartOpen,
-    cartCount
+    cartCount,
+    isFilterOpen
   } = useCart();
 
   const [visible, setVisible] = useState(true);
@@ -34,8 +35,16 @@ export const BottomNavbar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    // When view changes (e.g. entering shop page), ensure navbar is visible
+    setVisible(true);
+  }, [currentView]);
+
+  // Do not render bottom navbar if filter page/drawer is open
+  if (isFilterOpen) return null;
+
   const isHomeActive = currentView === 'home';
-  const isShopActive = currentView === 'shop';
+  const isShopActive = currentView === 'shop' || currentView === 'products';
   const isFavouritesActive = currentView === 'favourites';
   const isCartActive = currentView === 'checkout' || currentView === 'cart';
 
