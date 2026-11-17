@@ -201,7 +201,7 @@ export const CartDrawer = () => {
       >
         {/* TOP SECTION: width: 393, height: 96, border-bottom: 1px solid #E8E8E8, bg: #FFFFFF */}
         <div 
-          className="w-full shrink-0 bg-white border-b border-[#E8E8E8] flex items-center justify-between px-5"
+          className="w-full shrink-0 bg-white border-b border-[#E8E8E8] flex items-center justify-between px-3.5 sm:px-4"
           style={{ height: '96px', paddingTop: '42px' }}
         >
           {/* Your Cart: width: 70, height: 19, top: 61px, left: 20px, 16px Inter Regular, -2%, #000000 */}
@@ -238,7 +238,7 @@ export const CartDrawer = () => {
         </div>
 
         {/* MIDDLE SECTION: Item cards (top: 116px, padding top 20px from 96px header) */}
-        <div className="flex-1 overflow-y-auto px-5 pt-5 pb-4 space-y-4">
+        <div className="flex-1 overflow-y-auto px-3.5 sm:px-4 pt-5 pb-4 space-y-4">
           {cart.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-12">
               <p 
@@ -413,7 +413,7 @@ export const CartDrawer = () => {
         </div>
 
         {/* BOTTOM SECTION: Total + Checkout + Copyright + Bottom bar */}
-        <div className="w-full shrink-0 bg-white px-5 pt-3 pb-3">
+        <div className="w-full shrink-0 bg-white px-3.5 sm:px-4 pt-3 pb-3">
           {/* Total row: width: 36/100, height: 19, 16px Inter Regular / Medium, -2%, #000000 */}
           <div className="flex items-center justify-between mb-4">
             <span 

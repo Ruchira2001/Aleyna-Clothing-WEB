@@ -273,23 +273,52 @@ export const Navbar = () => {
             />
           </button>
 
-          {/* Right: User / Account Silhouette Icon */}
-          <button
-            type="button"
-            onClick={() => navigateTo(currentUser ? 'account' : 'login')}
-            className="cursor-pointer focus:outline-none p-1.5 -mr-1 text-black active:opacity-60 flex items-center justify-center"
-            aria-label="User Account"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="7" r="4" stroke="#000000" strokeWidth="1.4" />
-              <path
-                d="M5.5 21C5.5 17.5 8.5 15 12 15C15.5 15 18.5 17.5 18.5 21"
-                stroke="#000000"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
+          {/* Right: Cart icon on checkout (matching ss 1), or User icon on other pages */}
+          {currentView === 'checkout' ? (
+            <button
+              type="button"
+              onClick={() => setIsCartOpen(true)}
+              className="cursor-pointer focus:outline-none p-1.5 -mr-1 text-black active:opacity-60 flex items-center justify-center relative"
+              aria-label="Shopping Cart"
+            >
+              <svg 
+                width="20" 
+                height="20" 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="#000000" 
+                strokeWidth="1.5" 
+                strokeLinecap="round" 
+                strokeLinejoin="round"
+              >
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+              </svg>
+              {cartCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-black text-white text-[8px] rounded-full w-3.5 h-3.5 flex items-center justify-center font-bold">
+                  {cartCount}
+                </span>
+              )}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigateTo(currentUser ? 'account' : 'login')}
+              className="cursor-pointer focus:outline-none p-1.5 -mr-1 text-black active:opacity-60 flex items-center justify-center"
+              aria-label="User Account"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="7" r="4" stroke="#000000" strokeWidth="1.4" />
+                <path
+                  d="M5.5 21C5.5 17.5 8.5 15 12 15C15.5 15 18.5 17.5 18.5 21"
+                  stroke="#000000"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          )}
         </div>
       </header>
     </>

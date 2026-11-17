@@ -657,8 +657,8 @@ export const ProductDetailPage = () => {
         className="block md:hidden w-full min-h-screen pt-[56px] pb-12 select-none"
         style={{ fontFamily: "'Inter', sans-serif" }}
       >
-        {/* Breadcrumbs: Home / Ruffle Detail Mini Dress (width: 141, height: 12, top: 104px, left: 20px) */}
-        <div className="pt-4 px-5 flex items-center gap-1.5 text-[10px] text-black">
+        {/* Breadcrumbs: Home / Ruffle Detail Mini Dress */}
+        <div className="pt-4 px-3.5 sm:px-4 flex items-center gap-1.5 text-[10px] text-black">
           <button 
             type="button" 
             onClick={() => navigateTo('home')} 
@@ -676,15 +676,15 @@ export const ProductDetailPage = () => {
           </span>
         </div>
 
-        {/* Images Cards Carousel: width: 393, height: 552, top: 127px, gap: 16px; single card: width: 342, height: 552 */}
-        <div className="w-full mt-3 overflow-x-auto flex gap-4 px-5 scrollbar-none snap-x snap-mandatory">
+        {/* Images Cards Carousel */}
+        <div className="w-full mt-3 overflow-x-auto flex gap-4 px-3.5 sm:px-4 scrollbar-none snap-x snap-mandatory">
           {mobileGallery.map((imgSrc, idx) => (
             <div
               key={idx}
               className="shrink-0 snap-center bg-[#ebe8e1] overflow-hidden"
               style={{
                 width: '342px',
-                maxWidth: 'calc(100vw - 51px)',
+                maxWidth: 'calc(100vw - 42px)',
                 height: '552px'
               }}
             >
@@ -697,8 +697,8 @@ export const ProductDetailPage = () => {
           ))}
         </div>
 
-        {/* Product Title and Category Row: top: 695px, left: 20px, height: 19px */}
-        <div className="mt-4 px-5 flex items-baseline justify-between gap-2">
+        {/* Product Title and Category Row */}
+        <div className="mt-4 px-3.5 sm:px-4 flex items-baseline justify-between gap-2">
           {/* Title: 16px Inter Regular, -2%, color #000000 */}
           <h1
             className="text-black font-normal truncate m-0"
@@ -726,8 +726,8 @@ export const ProductDetailPage = () => {
           </span>
         </div>
 
-        {/* Price: LKR 4,150.00 (width: 147, height: 29, top: 726px, left: 20px, 24px Inter 600 Semi Bold, -2%) */}
-        <div className="mt-3 px-5">
+        {/* Price: LKR 4,150.00 */}
+        <div className="mt-3 px-3.5 sm:px-4">
           <span
             className="text-black font-semibold block"
             style={{
@@ -740,8 +740,8 @@ export const ProductDetailPage = () => {
           </span>
         </div>
 
-        {/* Color: Midnight Black (width: 155, height: 19, 16px Inter Regular, -2%) */}
-        <div className="mt-5 px-5">
+        {/* Color: Midnight Black */}
+        <div className="mt-5 px-3.5 sm:px-4">
           <span
             className="block text-black font-normal"
             style={{
@@ -794,7 +794,7 @@ export const ProductDetailPage = () => {
         </div>
 
         {/* Size: S (16px Inter Regular, -2%) & Size Chart (10px Inter Regular, underline) */}
-        <div className="mt-5 px-5">
+        <div className="mt-5 px-3.5 sm:px-4">
           <div className="flex items-center justify-between">
             <span
               className="text-black font-normal"
@@ -820,7 +820,7 @@ export const ProductDetailPage = () => {
             </button>
           </div>
 
-          {/* Size boxes: width: 88, height: 24, gap: 8px */}
+          {/* Size boxes */}
           <div className="flex items-center gap-2 mt-2">
             {['S', 'M', 'L'].map((sz) => {
               const isSelected = selectedSize === sz;
@@ -847,8 +847,8 @@ export const ProductDetailPage = () => {
           </div>
         </div>
 
-        {/* Quantity (width: 111, height: 19, 16px Inter Regular, -2%) */}
-        <div className="mt-5 px-5">
+        {/* Quantity */}
+        <div className="mt-5 px-3.5 sm:px-4">
           <span
             className="block text-black font-normal"
             style={{
@@ -860,7 +860,7 @@ export const ProductDetailPage = () => {
             Quantity
           </span>
 
-          {/* Minus & plus box: width: 111, height: 36, border 1px solid #A9A9A9 */}
+          {/* Minus & plus box */}
           <div
             className="mt-2 inline-flex items-center justify-between border border-[#A9A9A9] bg-white px-2.5"
             style={{ width: '111px', height: '36px' }}
@@ -894,8 +894,8 @@ export const ProductDetailPage = () => {
           </div>
         </div>
 
-        {/* Buttons Row: Add to Cart (width: 301/flex-1, height: 45) + Heart Box (width: 45, height: 45) */}
-        <div className="mt-6 px-5 flex items-center gap-3">
+        {/* Buttons Row: Add to Cart + Heart Box */}
+        <div className="mt-6 px-3.5 sm:px-4 flex items-center gap-3">
           <button
             type="button"
             onClick={handleAddToCart}
@@ -923,9 +923,9 @@ export const ProductDetailPage = () => {
           </button>
         </div>
 
-        {/* Details Box: width: 353, height: 79, top: 1097px, left: 20px */}
-        <div className="mt-7 px-5">
-          {/* Tabs row with baseline line: border 1px solid #ECECEC */}
+        {/* Details Box */}
+        <div className="mt-7 px-3.5 sm:px-4">
+          {/* Tabs row */}
           <div className="w-full relative border-b border-[#ECECEC] flex items-center gap-6">
             {['Description', 'Details', 'Care', 'Shipping'].map((tab) => {
               const isActive = activeMobileTab === tab;
@@ -999,8 +999,8 @@ export const ProductDetailPage = () => {
           </div>
         </div>
 
-        {/* You May Also Like Section (Exact Figma Specs & Screenshots 4 & 5) */}
-        <div className="mt-10 px-5">
+        {/* You May Also Like Section */}
+        <div className="mt-10 px-3.5 sm:px-4">
           <div className="flex items-center justify-between">
             <h2
               className="text-black font-normal m-0"

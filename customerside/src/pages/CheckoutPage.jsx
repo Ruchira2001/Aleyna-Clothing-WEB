@@ -1224,7 +1224,7 @@ export const CheckoutPage = () => {
     }
   };
 
-  const shippingCost = step >= 1 && shipping === 'fast' ? 500 : 0;
+  const shippingCost = step >= 1 ? (shipping === 'fast' ? 500 : 400) : 0;
   const total = subtotal + shippingCost;
   const [orderNumber] = useState(() => Math.floor(10000 + Math.random() * 90000));
 
@@ -1284,201 +1284,883 @@ export const CheckoutPage = () => {
     `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   return (
-    <div className="w-full bg-white min-h-screen pt-[120px] pb-24">
-      {/* 1440px canvas container with 40px left & right margins */}
-      <div className="w-full max-w-[1440px] mx-auto px-[40px]">
+    <div className="w-full bg-white select-none">
+      {/* ========================================================================= */}
+      {/* 1. DESKTOP VIEW (md: and above - exact 1440px desktop specs unchanged)    */}
+      {/* ========================================================================= */}
+      <div className="hidden md:block w-full min-h-screen pt-[120px] pb-24">
+        {/* 1440px canvas container with 40px left & right margins */}
+        <div className="w-full max-w-[1440px] mx-auto px-[40px]">
 
-        {/* 2-column layout ACTIVE FOR ALL STEPS 0 through 5 (including Thank you message) */}
-        <div className="w-full flex flex-col">
+          {/* 2-column layout ACTIVE FOR ALL STEPS 0 through 5 (including Thank you message) */}
+          <div className="w-full flex flex-col">
 
-          {/* ── ROW 1: Sections navigation (left) & Cart title (right) ON THE EXACT SAME LINE ── */}
-          <div
-            className="flex items-start justify-between select-none"
-            style={{ width: '100%', marginBottom: '40px' }}
-          >
-            {/* Left: Stepper Tabs (width: 681px) - hidden on Thank you screen */}
-            <div style={{ width: '681px' }}>
-              {step < 5 && (
-                <StepperTabs
-                  currentTab={currentTab}
-                  completedTabs={completedTabs}
-                  onTabClick={(tabIdx) => {
-                    if (tabIdx === 0 && step > 0) setStep(0);
-                    if (tabIdx === 1 && step > 1) setStep(1);
-                    if (tabIdx === 2 && step > 2) setStep(2);
-                    if (tabIdx === 3 && step > 3) setStep(4);
-                  }}
-                />
-              )}
-            </div>
-
-            {/* Right: Cart heading (width: 561px) */}
-            <div style={{ width: '561px' }}>
-              <h2
-                style={{
-                  fontFamily: inter,
-                  fontWeight: 400,
-                  fontSize: '40px',
-                  lineHeight: '100%',
-                  letterSpacing: '0',
-                  color: '#000000',
-                  margin: 0,
-                  height: '40px',
-                }}
-              >
-                Cart
-              </h2>
-            </div>
-          </div>
-
-          {/* ── ROW 2: Form content / Thank you message (left) & Cart items breakdown (right) ── */}
-          <div
-            className="flex items-start justify-between select-none"
-            style={{ width: '100%' }}
-          >
-            {/* Left column (width 681px) */}
-            <div style={{ width: '681px', minHeight: '440px' }}>
-              {step === 0 && (
-                <StepInformation form={form} setForm={setForm} errors={infoErrors} />
-              )}
-              {step === 1 && (
-                <StepShipping shipping={shipping} setShipping={setShipping} />
-              )}
-              {step === 2 && (
-                <StepPaymentMethod
-                  paymentMethod={paymentMethod}
-                  setPaymentMethod={setPaymentMethod}
-                />
-              )}
-              {step === 3 && (
-                <StepPaymentForm
-                  paymentForm={paymentForm}
-                  setPaymentForm={setPaymentForm}
-                  errors={paymentErrors}
-                />
-              )}
-              {step === 4 && (
-                <StepConfirmation
-                  form={form}
-                  shipping={shipping}
-                  paymentMethod={paymentMethod}
-                  paymentForm={paymentForm}
-                  onEditStep={(targetStep) => setStep(targetStep)}
-                />
-              )}
-              {step === 5 && (
-                <StepOrderSuccess
-                  orderNumber={placedOrderNumber || orderNumber}
-                  onContinue={() => navigateTo('home')}
-                />
-              )}
-            </div>
-
-            {/* Right cart items breakdown (width 561px) */}
-            <div style={{ width: '561px' }}>
-              <CartItemsBreakdown
-                items={displayItems}
-                subtotal={subtotal}
-                updateQuantity={handleUpdateQty}
-                removeItem={handleRemoveItem}
-                shippingCost={shippingCost}
-              />
-            </div>
-          </div>
-
-          {/* ── ROW 3: Next/Back button (left) & Total line (right) ON THE EXACT SAME LINE ── */}
-          <div
-            className="flex items-center justify-between select-none"
-            style={{ width: '100%', marginTop: '32px' }}
-          >
-            {/* Left: Next button (or Back + Next) (width 681px) */}
-            <div style={{ width: '681px' }}>
-              {step === 0 && (
-                <div className="flex flex-col items-end gap-2">
-                  {infoErrorMsg && (
-                    <span className="text-[12px] text-red-500 font-normal">
-                      {infoErrorMsg}
-                    </span>
-                  )}
-                  <NextButton
-                    onClick={() => {
-                      if (validateInformation()) {
-                        advance(0);
-                      }
+            {/* ── ROW 1: Sections navigation (left) & Cart title (right) ON THE EXACT SAME LINE ── */}
+            <div
+              className="flex items-start justify-between select-none"
+              style={{ width: '100%', marginBottom: '40px' }}
+            >
+              {/* Left: Stepper Tabs (width: 681px) - hidden on Thank you screen */}
+              <div style={{ width: '681px' }}>
+                {step < 5 && (
+                  <StepperTabs
+                    currentTab={currentTab}
+                    completedTabs={completedTabs}
+                    onTabClick={(tabIdx) => {
+                      if (tabIdx === 0 && step > 0) setStep(0);
+                      if (tabIdx === 1 && step > 1) setStep(1);
+                      if (tabIdx === 2 && step > 2) setStep(2);
+                      if (tabIdx === 3 && step > 3) setStep(4);
                     }}
                   />
-                </div>
-              )}
-              {step === 1 && (
-                <div className="flex items-center gap-[16px]">
-                  <BackButton onClick={() => goBack(0)} />
-                  <NextButton onClick={() => advance(1)} />
-                </div>
-              )}
-              {step === 2 && (
-                <div className="flex items-center gap-[16px]">
-                  <BackButton onClick={() => goBack(1)} />
-                  <NextButton onClick={() => advance(2)} />
-                </div>
-              )}
-              {step === 3 && (
-                <div className="flex flex-col items-start gap-2">
-                  {paymentErrorMsg && (
-                    <span className="text-[12px] text-red-500 font-normal">
-                      {paymentErrorMsg}
-                    </span>
-                  )}
-                  <div className="flex items-center gap-[16px]">
-                    <BackButton onClick={() => goBack(2)} />
-                    <NextButton onClick={handleNextFromPayment} />
-                  </div>
-                </div>
-              )}
-              {step === 4 && (
-                <div className="flex items-center gap-[16px]">
-                  <BackButton onClick={() => goBack(paymentMethod === 'credit' ? 3 : 2)} />
-                  <NextButton onClick={handlePlaceOrder} label="Place Order" />
-                </div>
-              )}
-              {step === 5 && (
-                <div style={{ width: '681px', height: '45px' }} />
-              )}
-            </div>
+                )}
+              </div>
 
-            {/* Right: Total row (width 561px) */}
-            <div style={{ width: '561px' }}>
-              <div
-                className="flex items-center justify-between"
-                style={{ width: '561px', height: '45px' }}
-              >
-                <span
+              {/* Right: Cart heading (width: 561px) */}
+              <div style={{ width: '561px' }}>
+                <h2
                   style={{
                     fontFamily: inter,
                     fontWeight: 400,
-                    fontSize: '20px',
+                    fontSize: '40px',
                     lineHeight: '100%',
                     letterSpacing: '0',
                     color: '#000000',
+                    margin: 0,
+                    height: '40px',
                   }}
                 >
-                  Total:
-                </span>
-                <span
-                  style={{
-                    fontFamily: inter,
-                    fontWeight: 400,
-                    fontSize: '20px',
-                    lineHeight: '100%',
-                    letterSpacing: '0',
-                    color: '#000000',
-                  }}
-                >
-                  {formatLKR(shippingCost === 0 ? subtotal : total)}
-                </span>
+                  Cart
+                </h2>
               </div>
             </div>
+
+            {/* ── ROW 2: Form content / Thank you message (left) & Cart items breakdown (right) ── */}
+            <div
+              className="flex items-start justify-between select-none"
+              style={{ width: '100%' }}
+            >
+              {/* Left column (width 681px) */}
+              <div style={{ width: '681px', minHeight: '440px' }}>
+                {step === 0 && (
+                  <StepInformation form={form} setForm={setForm} errors={infoErrors} />
+                )}
+                {step === 1 && (
+                  <StepShipping shipping={shipping} setShipping={setShipping} />
+                )}
+                {step === 2 && (
+                  <StepPaymentMethod
+                    paymentMethod={paymentMethod}
+                    setPaymentMethod={setPaymentMethod}
+                  />
+                )}
+                {step === 3 && (
+                  <StepPaymentForm
+                    paymentForm={paymentForm}
+                    setPaymentForm={setPaymentForm}
+                    errors={paymentErrors}
+                  />
+                )}
+                {step === 4 && (
+                  <StepConfirmation
+                    form={form}
+                    shipping={shipping}
+                    paymentMethod={paymentMethod}
+                    paymentForm={paymentForm}
+                    onEditStep={(targetStep) => setStep(targetStep)}
+                  />
+                )}
+                {step === 5 && (
+                  <StepOrderSuccess
+                    orderNumber={placedOrderNumber || orderNumber}
+                    onContinue={() => navigateTo('home')}
+                  />
+                )}
+              </div>
+
+              {/* Right cart items breakdown (width 561px) */}
+              <div style={{ width: '561px' }}>
+                <CartItemsBreakdown
+                  items={displayItems}
+                  subtotal={subtotal}
+                  updateQuantity={handleUpdateQty}
+                  removeItem={handleRemoveItem}
+                  shippingCost={shippingCost}
+                />
+              </div>
+            </div>
+
+            {/* ── ROW 3: Next/Back button (left) & Total line (right) ON THE EXACT SAME LINE ── */}
+            <div
+              className="flex items-center justify-between select-none"
+              style={{ width: '100%', marginTop: '32px' }}
+            >
+              {/* Left: Next button (or Back + Next) (width 681px) */}
+              <div style={{ width: '681px' }}>
+                {step === 0 && (
+                  <div className="flex flex-col items-end gap-2">
+                    {infoErrorMsg && (
+                      <span className="text-[12px] text-red-500 font-normal">
+                        {infoErrorMsg}
+                      </span>
+                    )}
+                    <NextButton
+                      onClick={() => {
+                        if (validateInformation()) {
+                          advance(0);
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+                {step === 1 && (
+                  <div className="flex items-center gap-[16px]">
+                    <BackButton onClick={() => goBack(0)} />
+                    <NextButton onClick={() => advance(1)} />
+                  </div>
+                )}
+                {step === 2 && (
+                  <div className="flex items-center gap-[16px]">
+                    <BackButton onClick={() => goBack(1)} />
+                    <NextButton onClick={() => advance(2)} />
+                  </div>
+                )}
+                {step === 3 && (
+                  <div className="flex flex-col items-start gap-2">
+                    {paymentErrorMsg && (
+                      <span className="text-[12px] text-red-500 font-normal">
+                        {paymentErrorMsg}
+                      </span>
+                    )}
+                    <div className="flex items-center gap-[16px]">
+                      <BackButton onClick={() => goBack(2)} />
+                      <NextButton onClick={handleNextFromPayment} />
+                    </div>
+                  </div>
+                )}
+                {step === 4 && (
+                  <div className="flex items-center gap-[16px]">
+                    <BackButton onClick={() => goBack(paymentMethod === 'credit' ? 3 : 2)} />
+                    <NextButton onClick={handlePlaceOrder} label="Place Order" />
+                  </div>
+                )}
+                {step === 5 && (
+                  <div style={{ width: '681px', height: '45px' }} />
+                )}
+              </div>
+
+              {/* Right: Total row (width 561px) */}
+              <div style={{ width: '561px' }}>
+                <div
+                  className="flex items-center justify-between"
+                  style={{ width: '561px', height: '45px' }}
+                >
+                  <span
+                    style={{
+                      fontFamily: inter,
+                      fontWeight: 400,
+                      fontSize: '20px',
+                      lineHeight: '100%',
+                      letterSpacing: '0',
+                      color: '#000000',
+                    }}
+                  >
+                    Total:
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: inter,
+                      fontWeight: 400,
+                      fontSize: '20px',
+                      lineHeight: '100%',
+                      letterSpacing: '0',
+                      color: '#000000',
+                    }}
+                  >
+                    {formatLKR(shippingCost === 0 ? subtotal : total)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
           </div>
 
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* 2. MOBILE VIEW (< md) - Exact Figma Specifications & Screenshots 1-5      */}
+      {/* ========================================================================= */}
+      <div 
+        className="block md:hidden w-full min-h-screen pt-[56px] pb-6 bg-white select-none flex flex-col justify-between"
+        style={{ fontFamily: inter }}
+      >
+        <div>
+          {/* TOTAL GRAY BAR */}
+          {step < 5 && (
+            <div 
+              className="w-full bg-[#F5F5F5] px-3.5 sm:px-4 flex items-center justify-between"
+              style={{ height: '56px' }}
+            >
+              {/* Total: 16px Inter Regular, -2%, #000000 */}
+              <span
+                className="text-black font-normal"
+                style={{
+                  fontSize: '16px',
+                  lineHeight: '100%',
+                  letterSpacing: '-0.02em'
+                }}
+              >
+                Total
+              </span>
+
+              {/* Price: 16px Inter Medium 500, -2%, #000000 */}
+              <span
+                className="text-black font-medium"
+                style={{
+                  fontSize: '16px',
+                  lineHeight: '100%',
+                  letterSpacing: '-0.02em'
+                }}
+              >
+                {formatLKR(step === 0 ? subtotal : total)}
+              </span>
+            </div>
+          )}
+
+          {/* STEPPER TABS HEADER */}
+          {step < 5 && (
+            <div className="w-full px-3.5 sm:px-4 mt-5">
+              <div className="w-full border-b border-[#ECECEC] flex items-center justify-between relative pb-1">
+                {STEPS.map((stepName, idx) => {
+                  const isActive = idx === currentTab;
+                  const isCompleted = completedTabs.includes(idx);
+
+                  return (
+                    <button
+                      key={stepName}
+                      type="button"
+                      onClick={() => {
+                        if (idx === 0 && step > 0) setStep(0);
+                        if (idx === 1 && step > 1) setStep(1);
+                        if (idx === 2 && step > 2) setStep(2);
+                        if (idx === 3 && step > 3) setStep(4);
+                      }}
+                      className="flex flex-col items-start cursor-pointer p-0 bg-transparent border-none relative pb-1"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span
+                          className={isActive ? 'text-black font-normal' : 'text-[#777777] font-normal'}
+                          style={{
+                            fontSize: '10px',
+                            lineHeight: '100%',
+                            letterSpacing: '-0.02em'
+                          }}
+                        >
+                          {stepName}
+                        </span>
+                        {isCompleted && (
+                          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" className="shrink-0">
+                            <circle cx="5" cy="5" r="4.5" stroke="#777777" strokeWidth="0.8" />
+                            <path d="M3 5L4.5 6.5L7 3.5" stroke="#777777" strokeWidth="0.8" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        )}
+                      </div>
+
+                      {/* Active tab underline */}
+                      {isActive && (
+                        <span 
+                          className="absolute bottom-0 left-0 right-0 h-[1px] bg-black" 
+                          style={{ width: '100%' }}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+        {/* STEP CONTENT CONTAINER */}
+        <div className="w-full px-3.5 sm:px-4 mt-5">
+          {/* STEP 0: Information (ss 2) */}
+          {step === 0 && (
+            <div className="w-full flex flex-col justify-between min-h-[557px]">
+              <div>
+                {/* Contact * row */}
+                <div className="flex items-center justify-between mb-3">
+                  <span 
+                    className="text-black font-normal"
+                    style={{ fontSize: '16px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                  >
+                    Contact *
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('login')}
+                    className="text-black font-normal underline cursor-pointer p-0 bg-transparent border-none"
+                    style={{ fontSize: '10px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                  >
+                    Sign in
+                  </button>
+                </div>
+
+                {/* Contact inputs: 4 inputs with gap 8px */}
+                <div className="flex flex-col gap-2">
+                  <input
+                    type="text"
+                    placeholder="First Name"
+                    value={form.firstName}
+                    onChange={(e) => setForm((f) => ({ ...f, firstName: e.target.value }))}
+                    className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Last Name"
+                    value={form.lastName}
+                    onChange={(e) => setForm((f) => ({ ...f, lastName: e.target.value }))}
+                    className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
+                  />
+                  <input
+                    type="email"
+                    placeholder="Email"
+                    value={form.email}
+                    onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                    className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
+                  />
+                  <input
+                    type="tel"
+                    placeholder="Phone Number"
+                    value={form.phone}
+                    onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                    className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
+                  />
+                </div>
+
+                {/* Delivery * title */}
+                <div className="mt-6 mb-3">
+                  <span 
+                    className="text-black font-normal"
+                    style={{ fontSize: '16px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                  >
+                    Delivery *
+                  </span>
+                </div>
+
+                {/* Delivery inputs: 4 inputs with gap 8px */}
+                <div className="flex flex-col gap-2">
+                  <input
+                    type="text"
+                    placeholder="Country"
+                    value={form.country}
+                    onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
+                    className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
+                  />
+                  <input
+                    type="text"
+                    placeholder="City"
+                    value={form.city}
+                    onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
+                    className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Address"
+                    value={form.address}
+                    onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+                    className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Postal Code"
+                    value={form.postalCode}
+                    onChange={(e) => setForm((f) => ({ ...f, postalCode: e.target.value }))}
+                    className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
+                  />
+                </div>
+
+                {/* Error message */}
+                {infoErrorMsg && (
+                  <span className="text-[11px] text-red-500 font-normal mt-2 block">
+                    {infoErrorMsg}
+                  </span>
+                )}
+              </div>
+
+              {/* Back & Next buttons */}
+              <div className="flex items-center gap-[11px] mt-8">
+                <button
+                  type="button"
+                  onClick={() => navigateTo('shop')}
+                  className="flex-1 h-[45px] border border-black bg-white text-black font-normal text-[16px] cursor-pointer hover:bg-neutral-50 active:scale-[0.99] transition-all flex items-center justify-center"
+                  style={{ letterSpacing: '-0.02em' }}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (validateInformation()) {
+                      advance(0);
+                    }
+                  }}
+                  className="flex-1 h-[45px] border border-black bg-black text-white font-normal text-[16px] cursor-pointer hover:bg-neutral-800 active:scale-[0.99] transition-all flex items-center justify-center"
+                  style={{ letterSpacing: '-0.02em' }}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 1: Shipping Method (ss 3) */}
+          {step === 1 && (
+            <div className="w-full flex flex-col justify-between min-h-[557px]">
+              <div>
+                <div className="mb-4">
+                  <span 
+                    className="text-black font-normal"
+                    style={{ fontSize: '16px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                  >
+                    Shipping Method *
+                  </span>
+                </div>
+
+                {/* Fardar Express 3-5 Days LKR 400.00 */}
+                <div
+                  onClick={() => setShipping('standard')}
+                  className="w-full flex items-center justify-between py-3 cursor-pointer select-none border-b border-[#ECECEC]"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-4 h-4 rounded-full border border-black flex items-center justify-center shrink-0">
+                      {shipping === 'standard' && <div className="w-2 h-2 rounded-full bg-black" />}
+                    </div>
+                    <span 
+                      className="text-black font-normal text-[12px]"
+                      style={{ letterSpacing: '-0.02em' }}
+                    >
+                      Fardar Express
+                    </span>
+                  </div>
+
+                  <span 
+                    className="text-black font-normal text-[10px]"
+                    style={{ letterSpacing: '-0.02em' }}
+                  >
+                    3-5 Days
+                  </span>
+
+                  <span 
+                    className="text-black font-normal text-[12px]"
+                    style={{ letterSpacing: '-0.02em' }}
+                  >
+                    LKR 400.00
+                  </span>
+                </div>
+              </div>
+
+              {/* Back & Next buttons */}
+              <div className="flex items-center gap-[11px] mt-8">
+                <button
+                  type="button"
+                  onClick={() => goBack(0)}
+                  className="flex-1 h-[45px] border border-black bg-white text-black font-normal text-[16px] cursor-pointer hover:bg-neutral-50 active:scale-[0.99] transition-all flex items-center justify-center"
+                  style={{ letterSpacing: '-0.02em' }}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => advance(1)}
+                  className="flex-1 h-[45px] border border-black bg-black text-white font-normal text-[16px] cursor-pointer hover:bg-neutral-800 active:scale-[0.99] transition-all flex items-center justify-center"
+                  style={{ letterSpacing: '-0.02em' }}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: Payment Method Selection (ss 4) */}
+          {step === 2 && (
+            <div className="w-full flex flex-col justify-between min-h-[557px]">
+              <div>
+                <div className="mb-4">
+                  <span 
+                    className="text-black font-normal"
+                    style={{ fontSize: '16px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                  >
+                    Payment Method *
+                  </span>
+                </div>
+
+                {/* Credit or Debit Card */}
+                <div
+                  onClick={() => setPaymentMethod('credit')}
+                  className="w-full flex items-center justify-between py-3 cursor-pointer select-none border-b border-[#ECECEC]"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-4 h-4 rounded-full border border-black flex items-center justify-center shrink-0">
+                      {paymentMethod === 'credit' && <div className="w-2 h-2 rounded-full bg-black" />}
+                    </div>
+                    <span 
+                      className="text-black font-normal text-[12px]"
+                      style={{ letterSpacing: '-0.02em' }}
+                    >
+                      Credit or Debit Card
+                    </span>
+                  </div>
+
+                  {/* Mastercard & Visa badges */}
+                  <div className="flex items-center gap-2">
+                    <svg width="24" height="16" viewBox="0 0 24 16" fill="none">
+                      <circle cx="8" cy="8" r="6" fill="#EB001B" />
+                      <circle cx="16" cy="8" r="6" fill="#F79E1B" fillOpacity="0.8" />
+                    </svg>
+                    <span className="text-[10px] font-bold italic tracking-tighter text-[#1A1F71]">
+                      VISA
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Back & Next buttons */}
+              <div className="flex items-center gap-[11px] mt-8">
+                <button
+                  type="button"
+                  onClick={() => goBack(1)}
+                  className="flex-1 h-[45px] border border-black bg-white text-black font-normal text-[16px] cursor-pointer hover:bg-neutral-50 active:scale-[0.99] transition-all flex items-center justify-center"
+                  style={{ letterSpacing: '-0.02em' }}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => advance(2)}
+                  className="flex-1 h-[45px] border border-black bg-black text-white font-normal text-[16px] cursor-pointer hover:bg-neutral-800 active:scale-[0.99] transition-all flex items-center justify-center"
+                  style={{ letterSpacing: '-0.02em' }}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: Payment Details Form (ss 5) */}
+          {step === 3 && (
+            <div className="w-full flex flex-col justify-between min-h-[557px]">
+              <div>
+                <div className="mb-4">
+                  <span 
+                    className="text-black font-normal"
+                    style={{ fontSize: '16px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                  >
+                    Payment Method *
+                  </span>
+                </div>
+
+                {/* Payment inputs */}
+                <div className="flex flex-col gap-2">
+                  <input
+                    type="text"
+                    placeholder="Name on the Card"
+                    value={paymentForm.nameOnCard}
+                    onChange={(e) => setPaymentForm((pf) => ({ ...pf, nameOnCard: e.target.value }))}
+                    className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Card Number"
+                    value={paymentForm.cardNumber}
+                    onChange={(e) => setPaymentForm((pf) => ({ ...pf, cardNumber: e.target.value }))}
+                    className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Address"
+                    value={paymentForm.address}
+                    onChange={(e) => setPaymentForm((pf) => ({ ...pf, address: e.target.value }))}
+                    className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
+                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="Expiry Date"
+                      value={paymentForm.expireDate}
+                      onChange={(e) => setPaymentForm((pf) => ({ ...pf, expireDate: e.target.value }))}
+                      className="w-1/2 h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
+                    />
+                    <input
+                      type="text"
+                      placeholder="CVC"
+                      value={paymentForm.cvc}
+                      onChange={(e) => setPaymentForm((pf) => ({ ...pf, cvc: e.target.value }))}
+                      className="w-1/2 h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
+                    />
+                  </div>
+                </div>
+
+                {/* Error message */}
+                {paymentErrorMsg && (
+                  <span className="text-[11px] text-red-500 font-normal mt-2 block">
+                    {paymentErrorMsg}
+                  </span>
+                )}
+              </div>
+
+              {/* Back & Next buttons */}
+              <div className="flex items-center gap-[11px] mt-8">
+                <button
+                  type="button"
+                  onClick={() => goBack(2)}
+                  className="flex-1 h-[45px] border border-black bg-white text-black font-normal text-[16px] cursor-pointer hover:bg-neutral-50 active:scale-[0.99] transition-all flex items-center justify-center"
+                  style={{ letterSpacing: '-0.02em' }}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNextFromPayment}
+                  className="flex-1 h-[45px] border border-black bg-black text-white font-normal text-[16px] cursor-pointer hover:bg-neutral-800 active:scale-[0.99] transition-all flex items-center justify-center"
+                  style={{ letterSpacing: '-0.02em' }}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 4: Confirmation */}
+          {step === 4 && (
+            <div className="w-full flex flex-col justify-between min-h-[557px]">
+              <div className="w-full">
+                {/* 1. Contact information */}
+                <div className="flex items-center justify-between">
+                  <span
+                    className="text-black font-normal"
+                    style={{ fontSize: '12px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                  >
+                    Contact information
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStep(0)}
+                    className="text-black font-normal underline cursor-pointer bg-transparent border-none p-0"
+                    style={{
+                      fontSize: '12px',
+                      lineHeight: '100%',
+                      letterSpacing: '-0.02em',
+                      textUnderlineOffset: '2px'
+                    }}
+                  >
+                    Edit
+                  </button>
+                </div>
+                <p
+                  className="text-[#777777] font-normal m-0 mt-1"
+                  style={{ fontSize: '10px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                >
+                  {[
+                    [form.firstName, form.lastName].filter(Boolean).join(' ') || 'S Perera',
+                    form.email || 'sperera111@gmail.com',
+                    form.phone || '+94 70 320 2004'
+                  ].filter(Boolean).join(', ')}
+                </p>
+                <div className="w-full border-b border-[#ECECEC] mt-3.5 mb-3.5" />
+
+                {/* 2. Shipping Address */}
+                <div className="flex items-center justify-between">
+                  <span
+                    className="text-black font-normal"
+                    style={{ fontSize: '12px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                  >
+                    Shipping Address
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStep(0)}
+                    className="text-black font-normal underline cursor-pointer bg-transparent border-none p-0"
+                    style={{
+                      fontSize: '12px',
+                      lineHeight: '100%',
+                      letterSpacing: '-0.02em',
+                      textUnderlineOffset: '2px'
+                    }}
+                  >
+                    Edit
+                  </button>
+                </div>
+                <p
+                  className="text-[#777777] font-normal m-0 mt-1"
+                  style={{ fontSize: '10px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                >
+                  {[
+                    form.country || 'Sri Lanka',
+                    form.city || 'Colombo',
+                    form.address || '174/22 horana',
+                    form.postalCode || '12000'
+                  ].filter(Boolean).join(', ')}
+                </p>
+                <div className="w-full border-b border-[#ECECEC] mt-3.5 mb-3.5" />
+
+                {/* 3. Delivery Method */}
+                <div className="flex items-center justify-between">
+                  <span
+                    className="text-black font-normal"
+                    style={{ fontSize: '12px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                  >
+                    Delivery Method
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="text-black font-normal underline cursor-pointer bg-transparent border-none p-0"
+                    style={{
+                      fontSize: '12px',
+                      lineHeight: '100%',
+                      letterSpacing: '-0.02em',
+                      textUnderlineOffset: '2px'
+                    }}
+                  >
+                    Edit
+                  </button>
+                </div>
+                <p
+                  className="text-[#777777] font-normal m-0 mt-1"
+                  style={{ fontSize: '10px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                >
+                  {shipping === 'fast' ? 'Express Delivery' : 'Fardar Express'}
+                </p>
+                <div className="w-full border-b border-[#ECECEC] mt-3.5 mb-3.5" />
+
+                {/* 4. Payment Information */}
+                <div className="flex items-center justify-between">
+                  <span
+                    className="text-black font-normal"
+                    style={{ fontSize: '12px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                  >
+                    Payment Information
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStep(2)}
+                    className="text-black font-normal underline cursor-pointer bg-transparent border-none p-0"
+                    style={{
+                      fontSize: '12px',
+                      lineHeight: '100%',
+                      letterSpacing: '-0.02em',
+                      textUnderlineOffset: '2px'
+                    }}
+                  >
+                    Edit
+                  </button>
+                </div>
+                <p
+                  className="text-[#777777] font-normal m-0 mt-1"
+                  style={{ fontSize: '10px', lineHeight: '100%', letterSpacing: '-0.02em' }}
+                >
+                  {paymentMethod === 'cod' ? 'Cash on Delivery' : 'Credit or Debit Card'}
+                </p>
+                <div className="w-full border-b border-[#ECECEC] mt-3.5 mb-3.5" />
+              </div>
+
+              {/* Back & Place Order buttons */}
+              <div className="flex items-center gap-[11px] mt-8">
+                <button
+                  type="button"
+                  onClick={() => goBack(3)}
+                  className="flex-1 h-[45px] border border-black bg-white text-black font-normal text-[16px] cursor-pointer hover:bg-neutral-50 active:scale-[0.99] transition-all flex items-center justify-center"
+                  style={{ letterSpacing: '-0.02em' }}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePlaceOrder}
+                  className="flex-1 h-[45px] border border-black bg-black text-white font-normal text-[16px] cursor-pointer hover:bg-neutral-800 active:scale-[0.99] transition-all flex items-center justify-center"
+                  style={{ letterSpacing: '-0.02em' }}
+                >
+                  Place Order
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 5: Order Success */}
+          {step === 5 && (
+            <div className="w-full flex flex-col items-center text-center pt-[140px] pb-6 px-1">
+              {/* Thank you for order! */}
+              <h2
+                className="text-black font-normal text-center m-0"
+                style={{
+                  fontSize: '24px',
+                  lineHeight: '100%',
+                  letterSpacing: '0',
+                  width: '100%',
+                  maxWidth: '349px',
+                }}
+              >
+                Thank you for order!
+              </h2>
+
+              {/* Your oder 97227 has been received... */}
+              <p
+                className="text-black text-center font-normal m-0 mt-5"
+                style={{
+                  fontSize: '12px',
+                  lineHeight: '18px',
+                  letterSpacing: '-0.02em',
+                  width: '100%',
+                  maxWidth: '349px',
+                }}
+              >
+                Your oder <strong className="font-semibold text-black">{placedOrderNumber || orderNumber || '97227'}</strong> has been received and is now being processed.once it’s packed, we’ll hand it over to the carrier and you’ll receivea tracking number via email.
+              </p>
+
+              {/* Feel free to continue shopping while we take care of the rest. */}
+              <p
+                className="text-black text-center font-normal m-0 mt-5"
+                style={{
+                  fontSize: '12px',
+                  lineHeight: '20px',
+                  letterSpacing: '-0.02em',
+                  width: '100%',
+                  maxWidth: '349px',
+                }}
+              >
+                Feel free to continue shopping while we take care of the rest.
+              </p>
+
+              {/* Back to Shopping button */}
+              <button
+                type="button"
+                onClick={() => navigateTo('shop')}
+                className="w-full max-w-[349px] h-[45px] bg-black text-white text-[16px] font-normal border border-black cursor-pointer hover:bg-neutral-800 transition-colors flex items-center justify-center mt-8"
+                style={{ letterSpacing: '-0.02em' }}
+              >
+                Back to Shopping
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+        {/* BOTTOM COPYRIGHT & INDICATOR BAR */}
+        <div className="w-full px-3.5 sm:px-4 mt-6 text-center">
+          {/* © 2026 Aleyna Clothing */}
+          <p
+            className="text-center text-[#777777] font-normal m-0"
+            style={{
+              fontSize: '8px',
+              lineHeight: '24px',
+              letterSpacing: '-0.02em'
+            }}
+          >
+            © 2026 Aleyna Clothing
+          </p>
+
+          {/* Home indicator bar */}
+          <div className="w-[134px] h-[5px] bg-black rounded-full mx-auto mt-1" />
         </div>
 
       </div>

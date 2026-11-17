@@ -4,7 +4,7 @@ import { useCart } from '../../context/CartContext';
 import logoImg from '../../assets/Aleyna image.png';
 
 export const Footer = () => {
-  const { navigateTo } = useCart();
+  const { navigateTo, currentView } = useCart();
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -240,10 +240,11 @@ export const Footer = () => {
       {/* ========================================================================= */}
       {/* 2. MOBILE VIEW (< md) - Exact Figma Mobile Specs matching Screenshot 3    */}
       {/* ========================================================================= */}
-      <footer 
-        className="block md:hidden w-full max-w-[393px] mx-auto px-5 pt-8 pb-3 select-none bg-white"
-        style={{ fontFamily: "'Inter', sans-serif" }}
-      >
+      {currentView !== 'checkout' && (
+        <footer 
+          className="block md:hidden w-full max-w-[393px] mx-auto px-5 pt-8 pb-3 select-none bg-white"
+          style={{ fontFamily: "'Inter', sans-serif" }}
+        >
         {/* Newsletter Section Mobile */}
         <div className="w-full flex flex-col mb-10">
           <h3 
@@ -439,6 +440,7 @@ export const Footer = () => {
           />
         </div>
       </footer>
+      )}
     </>
   );
 };

@@ -40,8 +40,8 @@ export const BottomNavbar = () => {
     setVisible(true);
   }, [currentView]);
 
-  // Do not render bottom navbar if filter page/drawer is open
-  if (isFilterOpen) return null;
+  // Do not render bottom navbar if filter page/drawer or checkout is open
+  if (isFilterOpen || currentView === 'checkout') return null;
 
   const isHomeActive = currentView === 'home';
   const isShopActive = currentView === 'shop' || currentView === 'products';
