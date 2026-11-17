@@ -2,6 +2,7 @@ import React from 'react';
 import { useCart } from './context/CartContext';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
+import BottomNavbar from './components/layout/BottomNavbar';
 import SideMenuDrawer from './components/layout/SideMenuDrawer';
 import CartDrawer from './components/cart/CartDrawer';
 import SearchModal from './components/cart/SearchModal';
@@ -65,6 +66,9 @@ function App() {
 
       {/* Luxury Footer */}
       <Footer />
+
+      {/* Floating Mobile Bottom Navigation Bar (Figma Spec) */}
+      <BottomNavbar />
 
       {/* Modals and Drawers */}
       <SideMenuDrawer />
