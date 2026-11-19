@@ -40,20 +40,23 @@ export const BottomNavbar = () => {
     setVisible(true);
   }, [currentView]);
 
-  // Do not render bottom navbar if filter page/drawer or checkout is open
-  if (isFilterOpen || currentView === 'checkout') return null;
+  // Do not render bottom navbar if filter page/drawer, checkout, login, or register is active
+  if (isFilterOpen || ['checkout', 'login', 'register'].includes(currentView)) return null;
 
   const isHomeActive = currentView === 'home';
   const isShopActive = currentView === 'shop' || currentView === 'products';
   const isFavouritesActive = currentView === 'favourites';
-  const isCartActive = currentView === 'checkout' || currentView === 'cart';
+  const isCartActive = currentView === 'cart';
+  const isAccountActive = currentView === 'account';
+  const isOrdersActive = currentView === 'orders';
+  const is3IconBar = ['account', 'orders', 'favourites'].includes(currentView);
 
   return (
     <nav
       aria-label="Mobile Navigation"
       className="fixed z-50 md:hidden transition-all duration-300 ease-in-out"
       style={{
-        bottom: visible ? '20px' : '-80px',
+        bottom: visible ? (is3IconBar ? '36px' : '20px') : '-80px',
         opacity: visible ? 1 : 0,
         transform: 'translateX(-50%)',
         left: '50%',
@@ -69,7 +72,98 @@ export const BottomNavbar = () => {
         pointerEvents: visible ? 'auto' : 'none'
       }}
     >
-      <div className="w-full h-full px-6 flex items-center justify-between">
+      {is3IconBar ? (
+        /* 3-Icon Navigation Bar for Account, Orders, Favourites (Screenshots 3, 4, 5) */
+        <div className="w-full h-full px-8 flex items-center justify-between">
+          {/* 1. Account / User Icon */}
+          <button
+            type="button"
+            onClick={() => {
+              navigateTo('account');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex flex-col items-center justify-center p-2 cursor-pointer transition-transform active:scale-90"
+            aria-label="Account"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <circle
+                cx="12"
+                cy="8"
+                r="4"
+                stroke={isAccountActive ? '#000000' : '#8E8E8E'}
+                strokeWidth={isAccountActive ? 1.7 : 1.3}
+              />
+              <path
+                d="M4 20C4 16.5 7.5 14 12 14C16.5 14 20 16.5 20 20"
+                stroke={isAccountActive ? '#000000' : '#8E8E8E'}
+                strokeWidth={isAccountActive ? 1.7 : 1.3}
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+
+          {/* 2. My Orders Icon */}
+          <button
+            type="button"
+            onClick={() => {
+              navigateTo('orders');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex flex-col items-center justify-center p-2 cursor-pointer transition-transform active:scale-90"
+            aria-label="My Orders"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M2.5 5.5H5.5L7.8 14.5H17.2L19.5 7.5H6"
+                stroke={isOrdersActive ? '#000000' : '#8E8E8E'}
+                strokeWidth={isOrdersActive ? 1.7 : 1.3}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle
+                cx="9"
+                cy="18.5"
+                r="1.2"
+                stroke={isOrdersActive ? '#000000' : '#8E8E8E'}
+                strokeWidth={isOrdersActive ? 1.7 : 1.3}
+                fill="none"
+              />
+              <circle
+                cx="16.5"
+                cy="18.5"
+                r="1.2"
+                stroke={isOrdersActive ? '#000000' : '#8E8E8E'}
+                strokeWidth={isOrdersActive ? 1.7 : 1.3}
+                fill="none"
+              />
+            </svg>
+          </button>
+
+          {/* 3. Favourites / Heart Icon */}
+          <button
+            type="button"
+            onClick={() => {
+              navigateTo('favourites');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex flex-col items-center justify-center p-2 cursor-pointer transition-transform active:scale-90"
+            aria-label="Favourites"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M12 20.5C11.5 20 4 14.8 4 9C4 6.2 6.2 4 9 4C10.5 4 11.5 4.8 12 5.6C12.5 4.8 13.5 4 15 4C17.8 4 20 6.2 20 9C20 14.8 12.5 20 12 20.5Z"
+                stroke={isFavouritesActive ? '#000000' : '#8E8E8E'}
+                strokeWidth={isFavouritesActive ? 1.7 : 1.3}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill={isFavouritesActive ? '#000000' : 'none'}
+              />
+            </svg>
+          </button>
+        </div>
+      ) : (
+        /* 5-Icon Navigation Bar for Home, Shop, etc. */
+        <div className="w-full h-full px-6 flex items-center justify-between">
         {/* 1. Home Icon (House outline with centered door cutout) */}
         <button
           type="button"
@@ -209,6 +303,7 @@ export const BottomNavbar = () => {
           )}
         </button>
       </div>
+      )}
     </nav>
   );
 };

@@ -41,6 +41,8 @@ export const AddProductPage = () => {
 
   // Media
   const [uploadedImage, setUploadedImage] = useState(null);
+  const [sizeChartImage, setSizeChartImage] = useState(null);
+  const sizeChartInputRef = useRef(null);
 
   // Variants
   const [selectedSizes, setSelectedSizes] = useState(['S']);
@@ -78,6 +80,8 @@ export const AddProductPage = () => {
       setTags(Array.isArray(editingProduct.tags) ? editingProduct.tags.join(', ') : (editingProduct.tags || 'Western, Satin, Crops'));
       const rawImg = editingProduct.image || (Array.isArray(editingProduct.images) ? editingProduct.images[0] : null);
       setUploadedImage(rawImg ? (rawImg.startsWith('/uploads') ? `http://localhost:5000${rawImg}` : rawImg) : null);
+      const rawSizeChart = editingProduct.sizeChart || null;
+      setSizeChartImage(rawSizeChart ? (rawSizeChart.startsWith('/uploads') ? `http://localhost:5000${rawSizeChart}` : rawSizeChart) : null);
 
       if (Array.isArray(editingProduct.sizes) && editingProduct.sizes.length) {
         setSelectedSizes(editingProduct.sizes);
@@ -96,6 +100,7 @@ export const AddProductPage = () => {
       setCost('');
       setDiscount('');
       setUploadedImage(null);
+      setSizeChartImage(null);
     }
   }, [editingProduct, categories, collections]);
 
@@ -105,6 +110,17 @@ export const AddProductPage = () => {
       const reader = new FileReader();
       reader.onload = () => {
         setUploadedImage(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSizeChartChange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setSizeChartImage(reader.result);
       };
       reader.readAsDataURL(file);
     }
@@ -153,6 +169,7 @@ export const AddProductPage = () => {
       tags,
       image: cleanImage,
       images: cleanImage ? [cleanImage] : [],
+      sizeChart: sizeChartImage,
       sizes: selectedSizes,
       colors: selectedColors,
       stockQuantities,
@@ -610,6 +627,103 @@ export const AddProductPage = () => {
                   })}
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          {/* SECTION: Size Chart (Added right under Product Variants per Figma Spec) */}
+          <div className="flex flex-col gap-4 pb-12">
+            <h2 className="text-[20px] font-medium text-[#000000] tracking-[-0.05em] leading-tight m-0">
+              Size Chart
+            </h2>
+
+            {/* Size Chart Upload Box */}
+            <div 
+              onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                  const file = e.dataTransfer.files[0];
+                  const reader = new FileReader();
+                  reader.onload = () => setSizeChartImage(reader.result);
+                  reader.readAsDataURL(file);
+                }
+              }}
+              className="w-full rounded-[21px] border border-dashed border-[#E0E0E0] p-8 sm:p-12 flex flex-col items-center justify-center bg-white transition-all hover:border-[#BBBBBB]"
+            >
+              {sizeChartImage ? (
+                <div className="flex flex-col items-center gap-4 w-full max-w-[340px]">
+                  <div className="relative w-full h-[180px] rounded-[14px] overflow-hidden border border-[#ECECEC] bg-[#F9F9F9] flex items-center justify-center">
+                    <img
+                      src={sizeChartImage}
+                      alt="Size Chart Preview"
+                      className="w-full h-full object-contain"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setSizeChartImage(null)}
+                      className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center cursor-pointer transition-colors"
+                      title="Remove Size Chart"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => sizeChartInputRef.current?.click()}
+                    className="h-[36px] px-6 rounded-full border border-[#ECECEC] bg-white hover:border-black active:scale-[0.98] text-[13px] font-normal text-[#111111] transition-all cursor-pointer shadow-xs"
+                  >
+                    Change Image
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* Upload Icon */}
+                  <div className="w-10 h-10 mb-3 flex items-center justify-center text-[#111111]">
+                    <svg 
+                      width="24" 
+                      height="24" 
+                      viewBox="0 0 24 24" 
+                      fill="none" 
+                      stroke="currentColor" 
+                      strokeWidth="1.8" 
+                      strokeLinecap="round" 
+                      strokeLinejoin="round"
+                    >
+                      <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                      <polyline points="16 9 12 5 8 9" />
+                      <line x1="12" y1="5" x2="12" y2="17" />
+                    </svg>
+                  </div>
+
+                  {/* Main text */}
+                  <span className="text-[14px] font-normal text-[#111111] tracking-[-0.02em] mb-1">
+                    Chose a file or drag and drop it here
+                  </span>
+
+                  {/* Subtext */}
+                  <span className="text-[12px] font-normal text-[#8E8E93] tracking-[-0.02em] mb-4">
+                    JPG or PNG formats, up to 5MB
+                  </span>
+
+                  {/* Browse Files Button */}
+                  <button
+                    type="button"
+                    onClick={() => sizeChartInputRef.current?.click()}
+                    className="h-[36px] px-6 rounded-full border border-[#ECECEC] bg-white hover:border-black active:scale-[0.98] text-[13px] font-normal text-[#111111] transition-all cursor-pointer shadow-xs"
+                  >
+                    Browse Files
+                  </button>
+                </>
+              )}
+
+              <input
+                ref={sizeChartInputRef}
+                type="file"
+                accept="image/png, image/jpeg, image/jpg, image/webp"
+                onChange={handleSizeChartChange}
+                className="hidden"
+              />
             </div>
           </div>
         </div>

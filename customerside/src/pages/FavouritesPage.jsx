@@ -1,4 +1,5 @@
 import React from 'react';
+import { X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { AccountSidebar } from '../components/account/AccountSidebar';
 import { products } from '../data/products';
@@ -24,7 +25,11 @@ export const FavouritesPage = () => {
       : defaultFavourites;
 
   return (
-    <div className="w-full bg-white min-h-screen pt-[120px] pb-24 select-none">
+    <div className="w-full bg-white select-none">
+      {/* ========================================================================= */}
+      {/* 1. DESKTOP VIEW (md: and above - exact desktop specs unchanged)            */}
+      {/* ========================================================================= */}
+      <div className="hidden md:block w-full min-h-screen pt-[120px] pb-24">
       <div className="w-full max-w-[1440px] mx-auto px-[40px]">
         <div className="w-full flex items-start">
           {/* Left Sidebar */}
@@ -126,6 +131,92 @@ export const FavouritesPage = () => {
               </div>
             </div>
           </main>
+        </div>
+      </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* 2. MOBILE VIEW (< md) - Screenshot 5                                     */}
+      {/* ========================================================================= */}
+      <div 
+        className="block md:hidden w-full min-h-screen bg-white select-none flex flex-col justify-between"
+        style={{ fontFamily: inter }}
+      >
+        <div>
+          {/* Top Header */}
+          <div className="w-full h-[56px] border-b border-[#ECECEC] px-5 flex items-center justify-between">
+            <span className="text-[16px] text-black font-normal" style={{ letterSpacing: '-0.02em' }}>
+              Favourites
+            </span>
+            <button
+              type="button"
+              onClick={() => navigateTo('home')}
+              className="p-1 cursor-pointer bg-transparent border-none text-black flex items-center justify-center hover:opacity-70 transition-opacity"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4 text-black stroke-[1.5]" />
+            </button>
+          </div>
+
+          {/* 2-Column Product Grid */}
+          <div className="w-full px-4 pt-4 pb-28 grid grid-cols-2 gap-x-3.5 gap-y-6">
+            {displayedFavourites.map((product, idx) => (
+              <div
+                key={`${product.id}-${idx}`}
+                onClick={() => openProductDetail(product)}
+                className="cursor-pointer flex flex-col"
+              >
+                {/* Product Image */}
+                <div className="aspect-[3/4] w-full bg-[#F6F6F6] overflow-hidden">
+                  <img
+                    src={product.images[0]}
+                    alt={product.name}
+                    className="w-full h-full object-cover object-top active:scale-95 transition-transform duration-200"
+                  />
+                </div>
+
+                {/* Details */}
+                <div className="flex flex-col mt-2">
+                  <div className="flex items-baseline justify-between gap-1">
+                    <span 
+                      className="text-[12px] font-normal text-black truncate flex-1"
+                      style={{ letterSpacing: '-0.02em' }}
+                    >
+                      {product.name}
+                    </span>
+                    <span 
+                      className="text-[10px] font-normal text-[#777777] shrink-0"
+                      style={{ letterSpacing: '-0.02em' }}
+                    >
+                      {product.category || 'Tops'}
+                    </span>
+                  </div>
+
+                  <span 
+                    className="text-[12px] font-normal text-black mt-0.5"
+                    style={{ letterSpacing: '-0.02em' }}
+                  >
+                    {product.formattedPrice || `LKR ${product.price?.toLocaleString('en-US')}.00`}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Bottom copyright & indicator bar */}
+        <div className="w-full px-5 pb-4 text-center mt-6">
+          <p
+            className="text-center text-[#777777] font-normal m-0"
+            style={{
+              fontSize: '8px',
+              lineHeight: '24px',
+              letterSpacing: '-0.02em'
+            }}
+          >
+            © 2026 Aleyna Clothing
+          </p>
+          <div className="w-[134px] h-[5px] bg-black rounded-full mx-auto mt-1" />
         </div>
       </div>
     </div>

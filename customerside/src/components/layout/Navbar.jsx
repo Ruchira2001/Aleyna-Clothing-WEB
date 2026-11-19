@@ -52,8 +52,10 @@ export const Navbar = () => {
   // Mobile Top Navbar logic:
   // On Home page: do not show in the hero section (scrollY <= 80px).
   // Show as soon as user scrolls towards/into the best seller section (scrollY > 80px).
+  // On pages with custom mobile headers (login, register, account, orders, favourites): do not show mobile navbar.
   // On all other pages: always show.
-  const showMobileNavbar = currentView !== 'home' || scrollY > 80;
+  const isCustomHeaderView = ['login', 'register', 'account', 'orders', 'favourites'].includes(currentView);
+  const showMobileNavbar = !isCustomHeaderView && (currentView !== 'home' || scrollY > 80);
 
   return (
     <>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Eye } from 'lucide-react';
+import { Eye, X } from 'lucide-react';
 import { AccountSidebar } from '../components/account/AccountSidebar';
 import { products } from '../data/products';
 import { useCart } from '../context/CartContext';
@@ -275,7 +275,11 @@ export const OrdersPage = () => {
   const ordersToDisplay = liveOrders;
 
   return (
-    <div className="w-full bg-white min-h-screen pt-[120px] pb-24 select-none">
+    <div className="w-full bg-white select-none">
+      {/* ========================================================================= */}
+      {/* 1. DESKTOP VIEW (md: and above - exact desktop specs unchanged)            */}
+      {/* ========================================================================= */}
+      <div className="hidden md:block w-full min-h-screen pt-[120px] pb-24">
       <div className="w-full max-w-[1440px] mx-auto px-[40px]">
         <div className="w-full flex items-start">
           {/* Left Sidebar */}
@@ -1345,6 +1349,107 @@ export const OrdersPage = () => {
               </div>
             )}
           </main>
+        </div>
+      </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* 2. MOBILE VIEW (< md) - Screenshot 4                                     */}
+      {/* ========================================================================= */}
+      <div 
+        className="block md:hidden w-full min-h-screen bg-white select-none flex flex-col justify-between"
+        style={{ fontFamily: inter }}
+      >
+        <div>
+          {/* Top Header */}
+          <div className="w-full h-[56px] border-b border-[#ECECEC] px-5 flex items-center justify-between">
+            <span className="text-[16px] text-black font-normal" style={{ letterSpacing: '-0.02em' }}>
+              My Orders
+            </span>
+            <button
+              type="button"
+              onClick={() => navigateTo('home')}
+              className="p-1 cursor-pointer bg-transparent border-none text-black flex items-center justify-center hover:opacity-70 transition-opacity"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4 text-black stroke-[1.5]" />
+            </button>
+          </div>
+
+          {/* Orders List Container */}
+          <div className="w-full px-4 pt-4 pb-28 flex flex-col gap-3">
+            {(ordersToDisplay.length > 0 ? ordersToDisplay : sampleOrders).map((order, idx) => (
+              <div
+                key={`${order.id}-${idx}`}
+                className="w-full border border-[#ECECEC] bg-white p-3.5 flex flex-col"
+              >
+                {/* Header row of card */}
+                <div className="flex items-start justify-between pb-2 border-b border-[#ECECEC]">
+                  <div className="flex flex-col">
+                    <span className="text-[12px] font-normal text-black" style={{ letterSpacing: '-0.02em' }}>
+                      Order #{order.id}
+                    </span>
+                    <span className="text-[10px] font-normal text-[#777777] mt-0.5" style={{ letterSpacing: '-0.02em' }}>
+                      {order.date || 'Sept 26, 2026'}
+                    </span>
+                  </div>
+
+                  <span
+                    className="text-[12px] font-normal"
+                    style={{
+                      color: order.status === 'Completed' ? '#27AE60' : order.status === 'Shipping' ? '#1E6091' : '#96482A',
+                      letterSpacing: '-0.02em'
+                    }}
+                  >
+                    {order.status || 'Processing'}
+                  </span>
+                </div>
+
+                {/* Lower row of card: Thumbnails (Left) | Price (Right) */}
+                <div className="flex items-center justify-between pt-3">
+                  {/* Thumbnails */}
+                  <div className="flex items-center gap-2">
+                    {order.images && order.images.length > 0 ? (
+                      order.images.slice(0, 3).map((img, imgIdx) => (
+                        <div
+                          key={imgIdx}
+                          className="w-[48px] h-[58px] bg-[#F5F5F5] overflow-hidden shrink-0"
+                        >
+                          <img
+                            src={img}
+                            alt=""
+                            className="w-full h-full object-cover object-top"
+                          />
+                        </div>
+                      ))
+                    ) : (
+                      <div className="w-[48px] h-[58px] bg-[#F5F5F5]" />
+                    )}
+                  </div>
+
+                  {/* Price */}
+                  <span className="text-[12px] font-medium text-black" style={{ letterSpacing: '-0.02em' }}>
+                    {order.totalAmount || 'LKR 12,500.00'}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Bottom copyright & indicator bar */}
+        <div className="w-full px-5 pb-4 text-center mt-6">
+          <p
+            className="text-center text-[#777777] font-normal m-0"
+            style={{
+              fontSize: '8px',
+              lineHeight: '24px',
+              letterSpacing: '-0.02em'
+            }}
+          >
+            © 2026 Aleyna Clothing
+          </p>
+          <div className="w-[134px] h-[5px] bg-black rounded-full mx-auto mt-1" />
         </div>
       </div>
     </div>

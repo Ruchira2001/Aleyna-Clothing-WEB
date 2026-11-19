@@ -240,7 +240,7 @@ export const Footer = () => {
       {/* ========================================================================= */}
       {/* 2. MOBILE VIEW (< md) - Exact Figma Mobile Specs matching Screenshot 3    */}
       {/* ========================================================================= */}
-      {currentView !== 'checkout' && (
+      {!['checkout', 'login', 'register', 'account', 'orders', 'favourites'].includes(currentView) && (
         <footer 
           className="block md:hidden w-full max-w-[393px] mx-auto px-5 pt-8 pb-3 select-none bg-white"
           style={{ fontFamily: "'Inter', sans-serif" }}
