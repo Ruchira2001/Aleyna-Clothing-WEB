@@ -301,7 +301,6 @@ function CartItemsBreakdown({
 /* ─────────────────────────────────────────
    SHARED: Labeled Input Field
 ───────────────────────────────────────── */
-function LabelInput({ placeholder, value, onChange, type = 'text', fullWidth = false, error = false }) {
   function LabelInput({
     placeholder,
     value,
@@ -799,14 +798,14 @@ function LabelInput({ placeholder, value, onChange, type = 'text', fullWidth = f
   /* ─────────────────────────────────────────
      Card Details Formatters
   ───────────────────────────────────────── */
-  export const formatCardNumber = (value) => {
+  const formatCardNumber = (value) => {
     const digits = (value || '').replace(/\D/g, '').slice(0, 16);
     if (!digits) return '';
     const chunks = digits.match(/.{1,4}/g);
     return chunks ? chunks.join(' ') : digits;
   };
 
-  export const formatExpiryDate = (value, isDeleting = false) => {
+  const formatExpiryDate = (value, isDeleting = false) => {
     let digits = (value || '').replace(/\D/g, '').slice(0, 4);
     if (!digits) return '';
 
@@ -833,7 +832,7 @@ function LabelInput({ placeholder, value, onChange, type = 'text', fullWidth = f
     return `${month}/${year}`;
   };
 
-  export const formatCVC = (value) => {
+  const formatCVC = (value) => {
     return (value || '').replace(/\D/g, '').slice(0, 4);
   };
 
@@ -841,87 +840,82 @@ function LabelInput({ placeholder, value, onChange, type = 'text', fullWidth = f
      STEP 3 — PAYMENT DETAILS FORM
      Shown on clicking Next from payment method selection.
   ───────────────────────────────────────── */
-  function StepPaymentForm({ paymentForm, setPaymentForm, errors = {} }) {
-    function StepPaymentForm({
-      paymentForm,
-      setPaymentForm,
-      errors = {},
-      onCardNumberChange,
-      onExpireDateChange,
-      onCvcChange,
-    }) {
-      const setField = (field) => (e) =>
-        setPaymentForm((f) => ({ ...f, [field]: e.target.value }));
+  function StepPaymentForm({
+    paymentForm,
+    setPaymentForm,
+    errors = {},
+    onCardNumberChange,
+    onExpireDateChange,
+    onCvcChange,
+  }) {
+    const setField = (field) => (e) =>
+      setPaymentForm((f) => ({ ...f, [field]: e.target.value }));
 
-      return (
-        <div className="flex flex-col select-none" style={{ width: '681px' }}>
-          <span
-            style={{
-              fontFamily: inter,
-              fontWeight: 400,
-              fontSize: '16px',
-              lineHeight: '100%',
-              letterSpacing: '0',
-              color: '#000000',
-              height: '19px',
-              display: 'block',
-              marginBottom: '28px',
-            }}
-          >
-            Payment method
-          </span>
+    return (
+      <div className="flex flex-col select-none" style={{ width: '681px' }}>
+        <span
+          style={{
+            fontFamily: inter,
+            fontWeight: 400,
+            fontSize: '16px',
+            lineHeight: '100%',
+            letterSpacing: '0',
+            color: '#000000',
+            height: '19px',
+            display: 'block',
+            marginBottom: '28px',
+          }}
+        >
+          Payment method
+        </span>
 
-          <div className="flex flex-col" style={{ gap: '16px' }}>
-            <div className="flex items-center gap-[16px]">
-              <LabelInput
-                placeholder="Name on the Card"
-                value={paymentForm.nameOnCard}
-                onChange={setField('nameOnCard')}
-                error={errors.nameOnCard}
-              />
-              <LabelInput
-                placeholder="Card Number"
-                placeholder="Card Number (0000 0000 0000 0000)"
-                value={paymentForm.cardNumber}
-                onChange={setField('cardNumber')}
-                onChange={onCardNumberChange}
-                maxLength={19}
-                inputMode="numeric"
-                error={errors.cardNumber}
-              />
-            </div>
+        <div className="flex flex-col" style={{ gap: '16px' }}>
+          <div className="flex items-center gap-[16px]">
             <LabelInput
-              placeholder="Address"
-              value={paymentForm.address}
-              onChange={setField('address')}
-              fullWidth
-              error={errors.address}
+              placeholder="Name on the Card"
+              value={paymentForm.nameOnCard}
+              onChange={setField('nameOnCard')}
+              error={errors.nameOnCard}
             />
-            <div className="flex items-center gap-[16px]">
-              <LabelInput
-                placeholder="Expire Date (MM/YY)"
-                value={paymentForm.expireDate}
-                onChange={setField('expireDate')}
-                onChange={onExpireDateChange}
-                maxLength={5}
-                inputMode="numeric"
-                error={errors.expireDate}
-              />
-              <LabelInput
-                placeholder="CVC"
-                value={paymentForm.cvc}
-                onChange={setField('cvc')}
-                onChange={onCvcChange}
-                type="password"
-                maxLength={4}
-                inputMode="numeric"
-                error={errors.cvc}
-              />
-            </div>
+            <LabelInput
+              placeholder="Card Number (0000 0000 0000 0000)"
+              value={paymentForm.cardNumber}
+              onChange={onCardNumberChange}
+              maxLength={19}
+              inputMode="numeric"
+              error={errors.cardNumber}
+            />
+          </div>
+          <LabelInput
+            placeholder="Address"
+            value={paymentForm.address}
+            onChange={setField('address')}
+            fullWidth
+            error={errors.address}
+          />
+          <div className="flex items-center gap-[16px]">
+            <LabelInput
+              placeholder="Expire Date (MM/YY)"
+              value={paymentForm.expireDate}
+              onChange={onExpireDateChange}
+              maxLength={5}
+              inputMode="numeric"
+              error={errors.expireDate}
+            />
+            <LabelInput
+              placeholder="CVC"
+              value={paymentForm.cvc}
+              onChange={onCvcChange}
+              type="password"
+              maxLength={4}
+              inputMode="numeric"
+              error={errors.cvc}
+            />
           </div>
         </div>
-      );
-    }
+      </div>
+    );
+  }
 
     /* ═══════════════════════════════════════════
        STEP 4 — CONFIRMATION FORM
@@ -2023,8 +2017,6 @@ function LabelInput({ placeholder, value, onChange, type = 'text', fullWidth = f
                           type="text"
                           placeholder="Name on the Card"
                           value={paymentForm.nameOnCard}
-                          onChange={(e) => setPaymentForm((pf) => ({ ...pf, nameOnCard: e.target.value }))}
-                          className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
                           onChange={(e) => {
                             setPaymentForm((pf) => ({ ...pf, nameOnCard: e.target.value }));
                             if (paymentErrors.nameOnCard) {
@@ -2036,11 +2028,8 @@ function LabelInput({ placeholder, value, onChange, type = 'text', fullWidth = f
                         />
                         <input
                           type="text"
-                          placeholder="Card Number"
                           placeholder="Card Number (0000 0000 0000 0000)"
                           value={paymentForm.cardNumber}
-                          onChange={(e) => setPaymentForm((pf) => ({ ...pf, cardNumber: e.target.value }))}
-                          className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
                           onChange={handleCardNumberChange}
                           maxLength={19}
                           inputMode="numeric"
@@ -2050,8 +2039,6 @@ function LabelInput({ placeholder, value, onChange, type = 'text', fullWidth = f
                           type="text"
                           placeholder="Address"
                           value={paymentForm.address}
-                          onChange={(e) => setPaymentForm((pf) => ({ ...pf, address: e.target.value }))}
-                          className="w-full h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
                           onChange={(e) => {
                             setPaymentForm((pf) => ({ ...pf, address: e.target.value }));
                             if (paymentErrors.address) {
@@ -2064,11 +2051,8 @@ function LabelInput({ placeholder, value, onChange, type = 'text', fullWidth = f
                         <div className="flex items-center gap-2">
                           <input
                             type="text"
-                            placeholder="Expiry Date"
                             placeholder="Expire Date (MM/YY)"
                             value={paymentForm.expireDate}
-                            onChange={(e) => setPaymentForm((pf) => ({ ...pf, expireDate: e.target.value }))}
-                            className="w-1/2 h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
                             onChange={handleExpireDateChange}
                             maxLength={5}
                             inputMode="numeric"
@@ -2078,8 +2062,6 @@ function LabelInput({ placeholder, value, onChange, type = 'text', fullWidth = f
                             type="text"
                             placeholder="CVC"
                             value={paymentForm.cvc}
-                            onChange={(e) => setPaymentForm((pf) => ({ ...pf, cvc: e.target.value }))}
-                            className="w-1/2 h-[44px] border border-[#E1E1E1] bg-white px-4 text-[10px] text-black placeholder:text-[#777777] focus:outline-none focus:border-black"
                             onChange={handleCvcChange}
                             maxLength={4}
                             inputMode="numeric"
