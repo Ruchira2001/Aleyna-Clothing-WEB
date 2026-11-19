@@ -1,8 +1,10 @@
 import React from 'react';
+import { Heart } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 
 export const ProductCard = ({ product, priority = false }) => {
-  const { openProductDetail } = useCart();
+  const { openProductDetail, toggleWishlist, isWishlisted } = useCart();
+  const isFav = isWishlisted ? isWishlisted(product) : false;
 
   const displayImage = product.images?.[0]
     ? (typeof product.images[0] === 'string' && product.images[0].startsWith('/uploads')
@@ -39,6 +41,26 @@ export const ProductCard = ({ product, priority = false }) => {
           loading={priority ? 'eager' : 'lazy'}
           style={{ width: '100%', height: '100%' }}
         />
+
+        {/* Quick Favourite Toggle Button */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleWishlist(product);
+          }}
+          className={`absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/85 hover:bg-white flex items-center justify-center shadow-xs cursor-pointer transition-all active:scale-90 z-10 ${
+            isFav ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          }`}
+          aria-label="Save to Favourites"
+          title="Save to Favourites"
+        >
+          <Heart
+            className="w-3.5 h-3.5 text-black"
+            fill={isFav ? '#000000' : 'none'}
+            strokeWidth={1.5}
+          />
+        </button>
       </div>
 
       {/* Text Container (Exact Figma Spec: width 316, height 36, gap 4px) */}

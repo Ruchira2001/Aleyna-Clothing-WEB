@@ -1,6 +1,6 @@
 import React from 'react';
 import { useCart } from '../context/CartContext';
-import heroBgDesktop from '../assets/hero section bckground image.jpg';
+import heroBgDesktop from '../assets/new hero section background image.png';
 import heroBgMobile from '../assets/Aleyna Tropical Garden Lookbook 1.png';
 import aleynaTextImage from '../assets/Aleyna image.png';
 

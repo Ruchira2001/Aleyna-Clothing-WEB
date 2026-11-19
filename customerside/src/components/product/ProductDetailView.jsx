@@ -9,7 +9,8 @@ export const ProductDetailView = () => {
     selectedProduct,
     addToCart,
     toggleWishlist,
-    wishlist,
+    isWishlisted: checkIsWishlisted,
+    wishlist = [],
     navigateTo
   } = useCart();
 
@@ -35,7 +36,7 @@ export const ProductDetailView = () => {
     }));
   };
 
-  const isWishlisted = wishlist.includes(product.id);
+  const isWishlisted = checkIsWishlisted ? checkIsWishlisted(product) : (wishlist.includes(product.id) || (product._id && wishlist.includes(product._id)));
 
   // "You May Also Like" products (exact 4 first bestsellers from screenshot)
   const relatedProducts = products
@@ -485,7 +486,8 @@ export const ProductDetailView = () => {
 
               {/* Wishlist Button (width: 45, height: 45, border: 1px solid #D1D1D1) */}
               <button
-                onClick={() => toggleWishlist(product.id)}
+                type="button"
+                onClick={() => toggleWishlist(product)}
                 className="flex items-center justify-center border border-[#D1D1D1] bg-white hover:border-black transition-colors cursor-pointer"
                 style={{
                   width: '45px',

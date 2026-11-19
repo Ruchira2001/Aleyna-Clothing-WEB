@@ -10,7 +10,8 @@ export const ProductDetailPage = () => {
     productsList = [],
     addToCart,
     toggleWishlist,
-    wishlist,
+    isWishlisted,
+    wishlist = [],
     navigateTo,
     openProductDetail
   } = useCart();
@@ -40,7 +41,7 @@ export const ProductDetailPage = () => {
     }));
   };
 
-  const isWishlisted = wishlist.includes(product.id) || (product._id && wishlist.includes(product._id));
+  const isFav = isWishlisted ? isWishlisted(product) : (wishlist.includes(product.id) || (product._id && wishlist.includes(product._id)));
 
   // "You May Also Like" products
   const relatedProducts = allProducts
@@ -462,17 +463,19 @@ export const ProductDetailPage = () => {
                 </button>
 
                 <button
-                  onClick={() => toggleWishlist(product.id)}
+                  type="button"
+                  onClick={() => toggleWishlist(product)}
                   className="flex items-center justify-center border border-[#D1D1D1] bg-white hover:border-black transition-colors cursor-pointer"
                   style={{
                     width: '45px',
                     height: '45px'
                   }}
-                  aria-label="Save to Wishlist"
+                  aria-label="Save to Favourites"
                 >
                   <Heart
-                    className="w-4 h-4 text-black"
-                    fill={isWishlisted ? '#000000' : 'none'}
+                    className="w-4 h-4 text-black transition-transform active:scale-125"
+                    fill={isFav ? '#000000' : 'none'}
+                    strokeWidth={1.5}
                   />
                 </button>
               </div>
@@ -911,13 +914,13 @@ export const ProductDetailPage = () => {
 
           <button
             type="button"
-            onClick={() => toggleWishlist(product.id)}
+            onClick={() => toggleWishlist(product)}
             className="w-[45px] h-[45px] border border-[#969696] bg-white flex items-center justify-center shrink-0 cursor-pointer hover:border-black active:scale-95 transition-all"
-            aria-label="Wishlist"
+            aria-label="Favourites"
           >
             <Heart
               className="w-4 h-4 text-black"
-              fill={isWishlisted ? '#000000' : 'none'}
+              fill={isFav ? '#000000' : 'none'}
               strokeWidth={1.5}
             />
           </button>

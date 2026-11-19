@@ -27,6 +27,15 @@ export const CartProvider = ({ children }) => {
     }
   });
 
+  const [wishlistProducts, setWishlistProducts] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aleyna_wishlist_products');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const token = localStorage.getItem('aleyna_customer_token');
@@ -109,6 +118,14 @@ export const CartProvider = ({ children }) => {
 
   useEffect(() => {
     try {
+      localStorage.setItem('aleyna_wishlist_products', JSON.stringify(wishlistProducts));
+    } catch (e) {
+      console.error(e);
+    }
+  }, [wishlistProducts]);
+
+  useEffect(() => {
+    try {
       if (currentUser) {
         localStorage.setItem('aleyna_user', JSON.stringify(currentUser));
       } else {
@@ -180,18 +197,93 @@ export const CartProvider = ({ children }) => {
     setCart([]);
   };
 
-  const toggleWishlist = (productId) => {
+  const isWishlisted = useCallback((productOrId) => {
+    if (!productOrId) return false;
+    const targetId = typeof productOrId === 'object'
+      ? String(productOrId.id || productOrId._id || productOrId.code || '')
+      : String(productOrId);
+    if (!targetId) return false;
+
+    return wishlist.some((id) => {
+      const sId = String(id);
+      if (sId === targetId) return true;
+      if (typeof productOrId === 'object') {
+        if (productOrId.id && sId === String(productOrId.id)) return true;
+        if (productOrId._id && sId === String(productOrId._id)) return true;
+        if (productOrId.code && sId === String(productOrId.code)) return true;
+      }
+      return false;
+    });
+  }, [wishlist]);
+
+  const toggleWishlist = useCallback((productOrId) => {
+    if (!productOrId) return;
+
+    let productObj = null;
+    let targetId = '';
+
+    if (typeof productOrId === 'object') {
+      productObj = productOrId;
+      targetId = String(productOrId.id || productOrId._id || productOrId.code || '');
+    } else {
+      targetId = String(productOrId);
+      productObj =
+        productsList.find((p) => String(p.id) === targetId || String(p._id) === targetId || String(p.code) === targetId) ||
+        initialProducts.find((p) => String(p.id) === targetId || String(p._id) === targetId || String(p.code) === targetId) ||
+        wishlistProducts.find((p) => String(p.id) === targetId || String(p._id) === targetId || String(p.code) === targetId);
+    }
+
+    if (!targetId) return;
+
     setWishlist((prev) => {
-      const exists = prev.includes(productId);
+      const exists = prev.some((id) => {
+        const sId = String(id);
+        if (sId === targetId) return true;
+        if (productObj?._id && sId === String(productObj._id)) return true;
+        if (productObj?.id && sId === String(productObj.id)) return true;
+        return false;
+      });
+
       if (exists) {
-        showToast('Removed from wishlist');
-        return prev.filter((id) => id !== productId);
+        showToast('Removed from favourites');
+        return prev.filter((id) => {
+          const sId = String(id);
+          if (sId === targetId) return false;
+          if (productObj?._id && sId === String(productObj._id)) return false;
+          if (productObj?.id && sId === String(productObj.id)) return false;
+          return true;
+        });
       } else {
-        showToast('Saved to wishlist');
-        return [...prev, productId];
+        showToast('Saved to favourites');
+        return [...prev, targetId];
       }
     });
-  };
+
+    if (productObj) {
+      setWishlistProducts((prev) => {
+        const exists = prev.some((p) => {
+          const pId = String(p.id || p._id || p.code || '');
+          return (
+            pId === targetId ||
+            (productObj._id && String(p._id) === String(productObj._id)) ||
+            (productObj.id && String(p.id) === String(productObj.id))
+          );
+        });
+
+        if (exists) {
+          return prev.filter((p) => {
+            const pId = String(p.id || p._id || p.code || '');
+            if (pId === targetId) return false;
+            if (productObj._id && String(p._id) === String(productObj._id)) return false;
+            if (productObj.id && String(p.id) === String(productObj.id)) return false;
+            return true;
+          });
+        } else {
+          return [...prev, productObj];
+        }
+      });
+    }
+  }, [productsList, wishlistProducts]);
 
   const openProductDetail = (product) => {
     setSelectedProduct(product);
@@ -230,6 +322,8 @@ export const CartProvider = ({ children }) => {
         cartCount,
         cartSubtotal,
         wishlist,
+        wishlistProducts,
+        isWishlisted,
         currentUser,
         setCurrentUser,
         logout,
