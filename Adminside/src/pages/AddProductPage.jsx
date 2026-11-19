@@ -12,6 +12,60 @@ import {
 import cropFrontImg from '../assets/black-satin-crop-front.png';
 import cropBackImg from '../assets/black-satin-crop-back.png';
 
+const DEFAULT_SIZES = ['S', 'M', 'L'];
+
+const DEFAULT_COLORS = [
+  { name: 'Black', hex: '#000000' },
+  { name: 'Navy Blue', hex: '#00058A' },
+  { name: 'Ivory White', hex: '#FDFBF7' },
+  { name: 'Beige', hex: '#D4B996' }
+];
+
+const COLOR_PRESETS = {
+  'black': '#000000',
+  'navy': '#00058A',
+  'navy blue': '#00058A',
+  'blue': '#1D4ED8',
+  'white': '#FFFFFF',
+  'ivory': '#FDFBF7',
+  'ivory white': '#FDFBF7',
+  'beige': '#D4B996',
+  'cream': '#FFFDD0',
+  'red': '#DC2626',
+  'crimson': '#991B1B',
+  'crimson red': '#991B1B',
+  'green': '#15803D',
+  'sage green': '#879883',
+  'sage': '#879883',
+  'olive': '#556B2F',
+  'pink': '#EC4899',
+  'rose pink': '#E8A598',
+  'rose': '#E8A598',
+  'brown': '#5A3D28',
+  'charcoal': '#333333',
+  'grey': '#6B7280',
+  'gray': '#6B7280',
+  'yellow': '#EAB308',
+  'purple': '#7E22CE',
+  'orange': '#EA580C',
+  'gold': '#D4AF37',
+  'silver': '#C0C0C0'
+};
+
+const getContrastColor = (hexColor) => {
+  if (!hexColor) return '#FFFFFF';
+  let hex = hexColor.replace('#', '');
+  if (hex.length === 3) {
+    hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+  }
+  if (hex.length !== 6) return '#FFFFFF';
+  const r = parseInt(hex.substring(0, 2), 16);
+  const g = parseInt(hex.substring(2, 4), 16);
+  const b = parseInt(hex.substring(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6 ? '#111111' : '#FFFFFF';
+};
+
 export const AddProductPage = () => {
   const { navigateTo, addProduct, updateProduct, editingProduct, setEditingProduct, categories = [], collections = [] } = useAdmin();
   const fileInputRef = useRef(null);
@@ -44,14 +98,23 @@ export const AddProductPage = () => {
   const [sizeChartImage, setSizeChartImage] = useState(null);
   const sizeChartInputRef = useRef(null);
 
-  // Variants
+  // Variants state (dynamic sizes & colors with real-time editing)
+  const [availableSizes, setAvailableSizes] = useState(DEFAULT_SIZES);
   const [selectedSizes, setSelectedSizes] = useState(['S']);
+  const [isAddingSize, setIsAddingSize] = useState(false);
+  const [newSizeInput, setNewSizeInput] = useState('');
+
+  const [availableColors, setAvailableColors] = useState(DEFAULT_COLORS);
   const [selectedColors, setSelectedColors] = useState(['Black', 'Navy Blue']);
+  const [isAddingColor, setIsAddingColor] = useState(false);
+  const [newColorName, setNewColorName] = useState('');
+  const [newColorHex, setNewColorHex] = useState('#000000');
+
   const [stockQuantities, setStockQuantities] = useState({
     'S-Black': 5,
-    'M-Black': 5,
-    'L-Black': 5
+    'S-Navy Blue': 5
   });
+  const [editingQtyKey, setEditingQtyKey] = useState(null);
 
   useEffect(() => {
     const currentId = editingProduct ? (editingProduct._id || editingProduct.id) : null;
@@ -85,9 +148,25 @@ export const AddProductPage = () => {
 
       if (Array.isArray(editingProduct.sizes) && editingProduct.sizes.length) {
         setSelectedSizes(editingProduct.sizes);
+        setAvailableSizes(prev => Array.from(new Set([...prev, ...editingProduct.sizes])));
       }
       if (Array.isArray(editingProduct.colors) && editingProduct.colors.length) {
-        setSelectedColors(editingProduct.colors.map(c => typeof c === 'object' ? c.name : c));
+        const colorNames = editingProduct.colors.map(c => typeof c === 'object' ? c.name : c);
+        setSelectedColors(colorNames);
+        setAvailableColors(prev => {
+          const map = new Map();
+          prev.forEach(c => map.set(c.name.toLowerCase(), c));
+          editingProduct.colors.forEach(c => {
+            if (typeof c === 'object' && c.name) {
+              map.set(c.name.toLowerCase(), { name: c.name, hex: c.hex || '#000000' });
+            } else if (typeof c === 'string') {
+              if (!map.has(c.toLowerCase())) {
+                map.set(c.toLowerCase(), { name: c, hex: COLOR_PRESETS[c.toLowerCase()] || '#000000' });
+              }
+            }
+          });
+          return Array.from(map.values());
+        });
       }
       if (editingProduct.stockQuantities && Object.keys(editingProduct.stockQuantities).length) {
         setStockQuantities(editingProduct.stockQuantities);
@@ -101,6 +180,14 @@ export const AddProductPage = () => {
       setDiscount('');
       setUploadedImage(null);
       setSizeChartImage(null);
+      setSelectedSizes(['S']);
+      setSelectedColors(['Black', 'Navy Blue']);
+      setAvailableSizes(DEFAULT_SIZES);
+      setAvailableColors(DEFAULT_COLORS);
+      setStockQuantities({
+        'S-Black': 5,
+        'S-Navy Blue': 5
+      });
     }
   }, [editingProduct, categories, collections]);
 
@@ -126,6 +213,110 @@ export const AddProductPage = () => {
     }
   };
 
+  // Size & Color manipulation handlers
+  const handleAddSize = () => {
+    const trimmed = newSizeInput.trim().toUpperCase();
+    if (!trimmed) return;
+    if (!availableSizes.includes(trimmed)) {
+      setAvailableSizes((prev) => [...prev, trimmed]);
+    }
+    if (!selectedSizes.includes(trimmed)) {
+      setSelectedSizes((prev) => [...prev, trimmed]);
+    }
+    setNewSizeInput('');
+    setIsAddingSize(false);
+  };
+
+  const toggleSize = (sz) => {
+    setSelectedSizes((prev) =>
+      prev.includes(sz) ? prev.filter((s) => s !== sz) : [...prev, sz]
+    );
+  };
+
+  const removeCustomSize = (e, sz) => {
+    e.stopPropagation();
+    setAvailableSizes((prev) => prev.filter((s) => s !== sz));
+    setSelectedSizes((prev) => prev.filter((s) => s !== sz));
+  };
+
+  const handleColorNameChange = (name) => {
+    setNewColorName(name);
+    const lower = name.trim().toLowerCase();
+    if (COLOR_PRESETS[lower]) {
+      setNewColorHex(COLOR_PRESETS[lower]);
+    }
+  };
+
+  const handleAddColor = () => {
+    const trimmed = newColorName.trim();
+    if (!trimmed) return;
+    const formattedName = trimmed.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+
+    const existing = availableColors.find(
+      (c) => c.name.toLowerCase() === formattedName.toLowerCase()
+    );
+    if (!existing) {
+      setAvailableColors((prev) => [...prev, { name: formattedName, hex: newColorHex || '#000000' }]);
+    }
+    if (!selectedColors.some(c => c.toLowerCase() === formattedName.toLowerCase())) {
+      setSelectedColors((prev) => [...prev, formattedName]);
+    }
+    setNewColorName('');
+    setNewColorHex('#000000');
+    setIsAddingColor(false);
+  };
+
+  const toggleColor = (colorName) => {
+    setSelectedColors((prev) =>
+      prev.includes(colorName) ? prev.filter((c) => c !== colorName) : [...prev, colorName]
+    );
+  };
+
+  const removeCustomColor = (e, colorName) => {
+    e.stopPropagation();
+    setAvailableColors((prev) => prev.filter((c) => c.name !== colorName));
+    setSelectedColors((prev) => prev.filter((c) => c !== colorName));
+  };
+
+  // Real-time dynamic variant combinations matrix
+  const variantCombinations = React.useMemo(() => {
+    const list = [];
+    if (selectedSizes.length > 0 && selectedColors.length > 0) {
+      for (const sz of selectedSizes) {
+        for (const col of selectedColors) {
+          list.push({ size: sz, color: col, key: `${sz}-${col}` });
+        }
+      }
+    } else if (selectedSizes.length > 0) {
+      for (const sz of selectedSizes) {
+        list.push({ size: sz, color: 'Standard', key: `${sz}-Standard` });
+      }
+    } else if (selectedColors.length > 0) {
+      for (const col of selectedColors) {
+        list.push({ size: 'Standard', color: col, key: `Standard-${col}` });
+      }
+    }
+    return list;
+  }, [selectedSizes, selectedColors]);
+
+  const updateQuantity = (key, delta) => {
+    setStockQuantities((prev) => {
+      const current = prev[key] !== undefined ? prev[key] : 5;
+      return {
+        ...prev,
+        [key]: Math.max(0, current + delta)
+      };
+    });
+  };
+
+  const setDirectQuantity = (key, val) => {
+    const num = Math.max(0, parseInt(val, 10) || 0);
+    setStockQuantities((prev) => ({
+      ...prev,
+      [key]: num
+    }));
+  };
+
   const handleSaveProduct = async (e) => {
     e.preventDefault();
     if (!title.trim()) {
@@ -134,9 +325,25 @@ export const AddProductPage = () => {
     const numericPrice = price ? (typeof price === 'string' ? parseFloat(price.replace(/[^0-9.]/g, '')) || 0 : price) : 0;
     const numericCost = cost ? (typeof cost === 'string' ? parseFloat(cost.replace(/[^0-9.]/g, '')) || 0 : cost) : 0;
     const numericDiscount = discount ? (typeof discount === 'string' ? parseFloat(discount.replace(/[^0-9.]/g, '')) || 0 : discount) : 0;
-    const totalInventory = Object.values(stockQuantities).reduce((acc, curr) => acc + Number(curr || 0), 0) || 12;
+
+    // Real-time active inventory mapping
+    const activeStock = {};
+    variantCombinations.forEach((v) => {
+      activeStock[v.key] = stockQuantities[v.key] !== undefined ? Number(stockQuantities[v.key]) : 5;
+    });
+    const totalInventory = Object.values(activeStock).reduce((acc, curr) => acc + Number(curr || 0), 0) || 12;
 
     const cleanImage = uploadedImage ? (uploadedImage.startsWith('http://localhost:5000/uploads') ? uploadedImage.replace('http://localhost:5000', '') : uploadedImage) : null;
+
+    const formattedColors = selectedColors.map((cName) => {
+      const match = availableColors.find(
+        (c) => c.name.toLowerCase() === (cName || '').toLowerCase()
+      );
+      return {
+        name: cName,
+        hex: match ? match.hex : (COLOR_PRESETS[cName.toLowerCase()] || '#000000')
+      };
+    });
 
     const productPayload = {
       title,
@@ -171,8 +378,8 @@ export const AddProductPage = () => {
       images: cleanImage ? [cleanImage] : [],
       sizeChart: sizeChartImage,
       sizes: selectedSizes,
-      colors: selectedColors,
-      stockQuantities,
+      colors: formattedColors,
+      stockQuantities: activeStock,
       inventory: totalInventory
     };
 
@@ -193,13 +400,6 @@ export const AddProductPage = () => {
   const handleDiscard = () => {
     if (setEditingProduct) setEditingProduct(null);
     navigateTo('products');
-  };
-
-  const updateQuantity = (key, delta) => {
-    setStockQuantities((prev) => ({
-      ...prev,
-      [key]: Math.max(0, (prev[key] || 0) + delta)
-    }));
   };
 
   return (
@@ -498,35 +698,81 @@ export const AddProductPage = () => {
                 <span className="text-[14px] font-normal text-[#414143] tracking-[-0.05em]">
                   Size
                 </span>
-                <div className="flex items-center gap-2.5">
-                  {['S', 'M', 'L'].map((sz) => {
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {availableSizes.map((sz) => {
                     const isSelected = selectedSizes.includes(sz);
+                    const isCustom = !DEFAULT_SIZES.includes(sz);
                     return (
-                      <button
-                        key={sz}
-                        type="button"
-                        onClick={() => {
-                          setSelectedSizes((prev) =>
-                            prev.includes(sz) ? prev.filter((s) => s !== sz) : [...prev, sz]
-                          );
-                        }}
-                        className={`w-9 h-9 rounded-full flex items-center justify-center text-[14px] font-normal transition-colors cursor-pointer border ${
-                          isSelected 
-                            ? 'bg-black text-white border-black' 
-                            : 'bg-white text-black border-[#EEEEEE] hover:border-black'
-                        }`}
-                      >
-                        {sz}
-                      </button>
+                      <div key={sz} className="relative group">
+                        <button
+                          type="button"
+                          onClick={() => toggleSize(sz)}
+                          className={`min-w-9 h-9 px-3 rounded-full flex items-center justify-center text-[14px] font-normal transition-all cursor-pointer border ${
+                            isSelected 
+                              ? 'bg-black text-white border-black shadow-xs' 
+                              : 'bg-white text-black border-[#EEEEEE] hover:border-black'
+                          }`}
+                        >
+                          {sz}
+                        </button>
+                        {isCustom && (
+                          <button
+                            type="button"
+                            onClick={(e) => removeCustomSize(e, sz)}
+                            className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-neutral-600 hover:bg-black text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer border-none shadow-xs"
+                            title={`Remove size ${sz}`}
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        )}
+                      </div>
                     );
                   })}
-                  <button
-                    type="button"
-                    className="h-9 px-4 rounded-[42px] border border-[#EEEEEE] bg-white hover:border-black text-[14px] text-neutral-800 flex items-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add</span>
-                  </button>
+
+                  {isAddingSize ? (
+                    <div className="flex items-center gap-1.5 bg-[#F8F8F8] border border-black rounded-[42px] px-2 py-1 shadow-xs animate-in fade-in duration-200">
+                      <input
+                        type="text"
+                        value={newSizeInput}
+                        onChange={(e) => setNewSizeInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddSize();
+                          } else if (e.key === 'Escape') {
+                            setIsAddingSize(false);
+                            setNewSizeInput('');
+                          }
+                        }}
+                        autoFocus
+                        placeholder="e.g. XL, 38"
+                        className="w-20 h-7 px-2 text-[13px] bg-white border border-[#E0E0E0] rounded-full outline-none uppercase font-medium text-center text-[#111111]"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddSize}
+                        className="h-7 px-3 bg-black hover:bg-neutral-800 text-white text-[12px] font-medium rounded-full cursor-pointer transition-colors"
+                      >
+                        Add
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setIsAddingSize(false); setNewSizeInput(''); }}
+                        className="w-6 h-6 flex items-center justify-center text-neutral-400 hover:text-black cursor-pointer rounded-full border-none bg-transparent"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsAddingSize(true)}
+                      className="h-9 px-4 rounded-[42px] border border-[#EEEEEE] bg-white hover:border-black active:scale-[0.98] text-[14px] text-neutral-800 flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -535,29 +781,113 @@ export const AddProductPage = () => {
                 <span className="text-[14px] font-normal text-[#414143] tracking-[-0.05em]">
                   Color
                 </span>
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {availableColors.map((col) => {
+                    const isSelected = selectedColors.includes(col.name);
+                    const textColor = isSelected ? getContrastColor(col.hex) : '#111111';
+                    const isLight = isSelected ? textColor === '#111111' : false;
+                    const isCustom = !DEFAULT_COLORS.some(dc => dc.name === col.name);
+
+                    return (
+                      <div key={col.name} className="relative group">
+                        <button
+                          type="button"
+                          onClick={() => toggleColor(col.name)}
+                          className={`h-9 px-4 rounded-[42px] text-[14px] flex items-center gap-2 cursor-pointer transition-all border ${
+                            isSelected
+                              ? 'ring-2 ring-black ring-offset-2 font-medium shadow-xs'
+                              : 'bg-white hover:border-black text-[#111111] border-[#EEEEEE] opacity-80 hover:opacity-100'
+                          } ${isLight ? 'border-[#D1D1D1]' : ''}`}
+                          style={{
+                            backgroundColor: isSelected ? col.hex : '#FFFFFF',
+                            color: textColor
+                          }}
+                          title={`${col.name} (${isSelected ? 'Selected - Click to unselect' : 'Click to select'})`}
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0 border"
+                            style={{
+                              backgroundColor: col.hex,
+                              borderColor: (isSelected && !isLight) ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.15)'
+                            }}
+                          />
+                          <span>{col.name}</span>
+                          {isSelected && (
+                            <Check className="w-3.5 h-3.5 stroke-[2.5]" style={{ color: textColor }} />
+                          )}
+                        </button>
+                        {isCustom && (
+                          <button
+                            type="button"
+                            onClick={(e) => removeCustomColor(e, col.name)}
+                            className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-neutral-600 hover:bg-black text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer border-none shadow-xs"
+                            title={`Remove color ${col.name}`}
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {isAddingColor ? (
+                    <div className="flex items-center gap-2 bg-[#F8F8F8] border border-black rounded-[42px] px-3 py-1 shadow-xs animate-in fade-in duration-200">
+                      <div className="relative flex items-center">
+                        <input
+                          type="color"
+                          value={newColorHex}
+                          onChange={(e) => setNewColorHex(e.target.value)}
+                          className="w-6 h-6 rounded-full border border-[#CCCCCC] cursor-pointer overflow-hidden p-0 m-0 bg-transparent"
+                          title="Pick custom color"
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        value={newColorName}
+                        onChange={(e) => handleColorNameChange(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddColor();
+                          } else if (e.key === 'Escape') {
+                            setIsAddingColor(false);
+                            setNewColorName('');
+                          }
+                        }}
+                        autoFocus
+                        placeholder="Color name (e.g. Red, Beige)"
+                        className="w-32 sm:w-36 h-7 px-2.5 text-[13px] bg-white border border-[#E0E0E0] rounded-full outline-none text-[#111111]"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddColor}
+                        className="h-7 px-3 bg-black hover:bg-neutral-800 text-white text-[12px] font-medium rounded-full cursor-pointer transition-colors"
+                      >
+                        Add
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setIsAddingColor(false); setNewColorName(''); }}
+                        className="w-6 h-6 flex items-center justify-center text-neutral-400 hover:text-black cursor-pointer rounded-full border-none bg-transparent"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsAddingColor(true)}
+                      className="h-9 px-4 rounded-[42px] border border-[#EEEEEE] bg-white hover:border-black active:scale-[0.98] text-[14px] text-neutral-800 flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
-                    className="h-9 px-5 rounded-[42px] bg-black text-white text-[14px] font-normal flex items-center justify-center cursor-pointer border border-black"
-                  >
-                    <span>Black</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="h-9 px-5 rounded-[42px] bg-[#00058A] text-white text-[14px] font-normal flex items-center justify-center cursor-pointer border border-[#00058A]"
-                  >
-                    <span>Navy Blue</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="h-9 px-4 rounded-[42px] border border-[#EEEEEE] bg-white hover:border-black text-[14px] text-neutral-800 flex items-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="w-9 h-9 rounded-full bg-black text-white flex items-center justify-center"
+                    className="w-9 h-9 rounded-full bg-black text-white flex items-center justify-center shrink-0 shadow-xs"
+                    title="Variants configured"
                   >
                     <Check className="w-4 h-4 stroke-[2.5]" />
                   </button>
@@ -585,46 +915,96 @@ export const AddProductPage = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#ECECEC] bg-white">
-                  {['S', 'M', 'L'].map((sz) => {
-                    const rowKey = `${sz}-Black`;
-                    const qty = stockQuantities[rowKey] || 5;
-                    return (
-                      <tr key={rowKey} className="hover:bg-[#FAFAFA]/80 transition-colors">
-                        <td className="py-5 px-8 text-[15px] font-normal text-[#000000]">
-                          {sz}
-                        </td>
-                        <td className="py-5 px-8 text-[15px] font-normal text-[#000000]">
-                          Black
-                        </td>
-                        <td className="py-5 px-8 text-[15px] font-normal text-[#000000]">
-                          ALY-TOP-0001-BLK
-                        </td>
-                        <td className="py-3 px-8 text-center">
-                          <div className="inline-flex flex-col items-center justify-center">
-                            <button 
-                              type="button"
-                              onClick={() => updateQuantity(rowKey, 1)}
-                              className="text-[#7F7E83] hover:text-[#000000] cursor-pointer p-0 bg-transparent border-none leading-none mb-1 transition-colors"
-                              title="Increase units"
-                            >
-                              <ChevronUp className="w-4 h-4 stroke-[1.8]" />
-                            </button>
-                            <span className="font-normal text-[15px] leading-tight text-[#000000]">
-                              {qty} units
+                  {variantCombinations.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-10 text-center text-[14px] text-[#7F7E83]">
+                        No variants selected. Please select or add at least one size or color above to generate variants.
+                      </td>
+                    </tr>
+                  ) : (
+                    variantCombinations.map((v) => {
+                      const rowKey = v.key;
+                      const qty = stockQuantities[rowKey] !== undefined ? stockQuantities[rowKey] : 5;
+                      const matchedCol = availableColors.find(
+                        (c) => c.name.toLowerCase() === v.color.toLowerCase()
+                      ) || { name: v.color, hex: '#000000' };
+                      const colorAbbr = v.color ? v.color.replace(/[^a-zA-Z0-9]/g, '').substring(0, 3).toUpperCase() : 'DEF';
+                      const sizeAbbr = v.size.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+                      const rowSku = `${productCode?.trim() || 'ALY-TOP-0001'}-${sizeAbbr}-${colorAbbr}`;
+
+                      return (
+                        <tr key={rowKey} className="hover:bg-[#FAFAFA]/80 transition-colors">
+                          <td className="py-4 px-8 text-[15px] font-normal text-[#000000]">
+                            <span className="inline-flex items-center justify-center min-w-[32px] h-7 px-2.5 rounded-full bg-[#F5F5F5] border border-[#EEEEEE] text-[13px] font-medium text-[#111111]">
+                              {v.size}
                             </span>
-                            <button 
-                              type="button"
-                              onClick={() => updateQuantity(rowKey, -1)}
-                              className="text-[#7F7E83] hover:text-[#000000] cursor-pointer p-0 bg-transparent border-none leading-none mt-1 transition-colors"
-                              title="Decrease units"
-                            >
-                              <ChevronDown className="w-4 h-4 stroke-[1.8]" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                          </td>
+                          <td className="py-4 px-8 text-[15px] font-normal text-[#000000]">
+                            <div className="flex items-center gap-2.5">
+                              <span 
+                                className="w-3.5 h-3.5 rounded-full border shrink-0 shadow-2xs"
+                                style={{ 
+                                  backgroundColor: matchedCol.hex,
+                                  borderColor: matchedCol.hex.toLowerCase() === '#ffffff' ? '#D1D1D1' : 'rgba(0,0,0,0.1)'
+                                }}
+                              />
+                              <span className="font-normal text-[15px] text-[#111111]">{v.color}</span>
+                            </div>
+                          </td>
+                          <td className="py-4 px-8 text-[14px] font-mono text-[#555555]">
+                            {rowSku}
+                          </td>
+                          <td className="py-3 px-8 text-center">
+                            <div className="inline-flex flex-col items-center justify-center select-none">
+                              <button 
+                                type="button"
+                                onClick={() => updateQuantity(rowKey, 1)}
+                                className="text-[#111111] hover:text-black cursor-pointer p-0 bg-transparent border-none leading-none mb-1 transition-colors"
+                                title="Increase units"
+                              >
+                                <ChevronUp className="w-4 h-4 stroke-[1.8]" />
+                              </button>
+
+                              {editingQtyKey === rowKey ? (
+                                <div className="flex items-center justify-center gap-1">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    autoFocus
+                                    value={qty}
+                                    onChange={(e) => setDirectQuantity(rowKey, e.target.value)}
+                                    onBlur={() => setEditingQtyKey(null)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' || e.key === 'Escape') setEditingQtyKey(null);
+                                    }}
+                                    className="w-12 h-6 text-center text-[15px] font-normal border-b border-black outline-none bg-transparent text-[#000000]"
+                                  />
+                                  <span className="text-[15px] font-normal text-[#000000]">units</span>
+                                </div>
+                              ) : (
+                                <span 
+                                  onClick={() => setEditingQtyKey(rowKey)}
+                                  className="font-normal text-[15px] leading-tight text-[#000000] cursor-pointer hover:opacity-75 transition-opacity"
+                                  title="Click to edit quantity"
+                                >
+                                  {qty} units
+                                </span>
+                              )}
+
+                              <button 
+                                type="button"
+                                onClick={() => updateQuantity(rowKey, -1)}
+                                className="text-[#111111] hover:text-black cursor-pointer p-0 bg-transparent border-none leading-none mt-1 transition-colors"
+                                title="Decrease units"
+                              >
+                                <ChevronDown className="w-4 h-4 stroke-[1.8]" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>

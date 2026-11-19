@@ -3,6 +3,33 @@ const Product = require('../models/Product');
 const Category = require('../models/Category');
 const Collection = require('../models/Collection');
 
+const colorHexMap = {
+  'Black': '#0f0f0f',
+  'Navy Blue': '#00058A',
+  'Ivory White': '#fdfbf7',
+  'Beige': '#d4b996',
+  'White': '#ffffff',
+  'Sage Green': '#879883',
+  'Rose Pink': '#d4a5a5',
+  'Brown': '#5a3d28',
+  'Red': '#c53030',
+  'Crimson Red': '#c53030',
+  'Charcoal': '#333333'
+};
+
+const normalizeColor = (c) => {
+  if (typeof c === 'string') {
+    return { name: c, hex: colorHexMap[c] || '#000000' };
+  }
+  if (c && typeof c === 'object') {
+    return {
+      name: c.name || 'Black',
+      hex: c.hex || colorHexMap[c.name] || '#000000'
+    };
+  }
+  return { name: 'Black', hex: '#000000' };
+};
+
 // @desc    Get all products with filtering, search, sort & pagination
 // @route   GET /api/products
 // @access  Public
@@ -191,7 +218,7 @@ exports.createProduct = async (req, res, next) => {
 
     let processedColors = [];
     if (Array.isArray(colors)) {
-      processedColors = colors.map(c => typeof c === 'string' ? { name: c, hex: '#000000' } : c);
+      processedColors = colors.map(normalizeColor);
     }
 
     const newProduct = await Product.create({
@@ -301,29 +328,8 @@ exports.updateProduct = async (req, res, next) => {
     }
 
     // Normalize colors to array of objects { name, hex } to prevent CastError
-    const colorHexMap = {
-      'Black': '#0f0f0f',
-      'Navy Blue': '#1b2a4a',
-      'Ivory White': '#fdfbf7',
-      'Beige': '#d4b996',
-      'White': '#ffffff',
-      'Sage Green': '#879883',
-      'Rose Pink': '#d4a5a5',
-      'Brown': '#5a3d28'
-    };
     if (Array.isArray(updateData.colors)) {
-      updateData.colors = updateData.colors.map(c => {
-        if (typeof c === 'string') {
-          return { name: c, hex: colorHexMap[c] || '#000000' };
-        }
-        if (c && typeof c === 'object') {
-          return {
-            name: c.name || 'Black',
-            hex: c.hex || colorHexMap[c.name] || '#000000'
-          };
-        }
-        return { name: 'Black', hex: '#000000' };
-      });
+      updateData.colors = updateData.colors.map(normalizeColor);
     }
 
     // Try linking categoryRef and collectionRef if category or collectionName are provided

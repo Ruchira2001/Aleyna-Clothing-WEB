@@ -22,6 +22,27 @@ export const ProductDetailView = () => {
   const [selectedColor, setSelectedColor] = useState('MidNight Black');
   const [quantity, setQuantity] = useState(1);
 
+  const productSizes = Array.isArray(product.sizes) && product.sizes.length > 0 
+    ? product.sizes 
+    : ['S', 'M', 'L'];
+
+  const productColors = Array.isArray(product.colors) && product.colors.length > 0 
+    ? product.colors.map(c => typeof c === 'object' ? c : { name: c, hex: '#000000' })
+    : [
+        { name: 'MidNight Black', hex: '#000000' },
+        { name: 'Midnight Blue', hex: '#0a194f' }
+      ];
+
+  React.useEffect(() => {
+    if (productSizes.length > 0 && !productSizes.includes(selectedSize)) {
+      setSelectedSize(productSizes[0]);
+    }
+    const colorNames = productColors.map(c => c.name);
+    if (colorNames.length > 0 && !colorNames.includes(selectedColor)) {
+      setSelectedColor(colorNames[0]);
+    }
+  }, [product, productSizes, productColors]);
+
   // Accordion state for the 3 horizontal columns (all open by default matching screenshot)
   const [openSections, setOpenSections] = useState({
     details: true,
@@ -249,14 +270,13 @@ export const ProductDetailView = () => {
             </p>
 
             {/* Size & Color Row */}
-            <div className="flex items-start gap-[48px] mt-[24px]">
+            <div className="flex flex-wrap items-start gap-[48px] mt-[24px]">
               
               {/* Size Container */}
               <div>
-                {/* Size: 36 (width: 124, height: 19, Inter 16px 400 Regular, letter-spacing -2%, color #000000) */}
                 <span 
                   style={{
-                    width: '124px',
+                    minWidth: '124px',
                     height: '19px',
                     fontFamily: "'Inter', sans-serif",
                     fontWeight: 400,
@@ -268,80 +288,45 @@ export const ProductDetailView = () => {
                     marginBottom: '8px'
                   }}
                 >
-                  Size: {selectedSize === 'S' ? '36' : selectedSize === 'M' ? '38' : '40'}
+                  Size: {selectedSize}
                 </span>
 
-                {/* size cards (width: 124, height: 36, gap: 8px) */}
+                {/* size cards */}
                 <div 
-                  className="flex items-center"
+                  className="flex items-center flex-wrap gap-2"
                   style={{
-                    width: '124px',
-                    height: '36px',
-                    gap: '8px'
+                    minHeight: '36px'
                   }}
                 >
-                  {/* S card (width: 36, height: 36, padding: 10px, background: #000000) */}
-                  <button
-                    onClick={() => setSelectedSize('S')}
-                    className="cursor-pointer flex items-center justify-center transition-colors text-[14px]"
-                    style={{
-                      width: '36px',
-                      height: '36px',
-                      padding: '10px',
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 400,
-                      background: selectedSize === 'S' ? '#000000' : '#EDEDED',
-                      color: selectedSize === 'S' ? '#FFFFFF' : '#000000',
-                      border: 'none',
-                      outline: 'none'
-                    }}
-                  >
-                    S
-                  </button>
-
-                  {/* M card */}
-                  <button
-                    onClick={() => setSelectedSize('M')}
-                    className="cursor-pointer flex items-center justify-center transition-colors text-[14px]"
-                    style={{
-                      width: '36px',
-                      height: '36px',
-                      padding: '10px',
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 400,
-                      background: selectedSize === 'M' ? '#000000' : '#EDEDED',
-                      color: selectedSize === 'M' ? '#FFFFFF' : '#000000',
-                      border: 'none',
-                      outline: 'none'
-                    }}
-                  >
-                    M
-                  </button>
-
-                  {/* L card */}
-                  <button
-                    onClick={() => setSelectedSize('L')}
-                    className="cursor-pointer flex items-center justify-center transition-colors text-[14px]"
-                    style={{
-                      width: '36px',
-                      height: '36px',
-                      padding: '10px',
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 400,
-                      background: selectedSize === 'L' ? '#000000' : '#EDEDED',
-                      color: selectedSize === 'L' ? '#FFFFFF' : '#000000',
-                      border: 'none',
-                      outline: 'none'
-                    }}
-                  >
-                    L
-                  </button>
+                  {productSizes.map((sz) => {
+                    const isSelected = selectedSize === sz;
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setSelectedSize(sz)}
+                        className="cursor-pointer flex items-center justify-center transition-colors text-[14px]"
+                        style={{
+                          minWidth: '36px',
+                          height: '36px',
+                          padding: '10px 14px',
+                          fontFamily: "'Inter', sans-serif",
+                          fontWeight: 400,
+                          background: isSelected ? '#000000' : '#EDEDED',
+                          color: isSelected ? '#FFFFFF' : '#000000',
+                          border: 'none',
+                          outline: 'none'
+                        }}
+                      >
+                        {sz}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {/* Color Container */}
               <div>
-                {/* Color: MidNight Black (Inter 16px 400 Regular, letter-spacing -2%, color #000000) */}
                 <span 
                   style={{
                     height: '19px',
@@ -358,42 +343,30 @@ export const ProductDetailView = () => {
                   Color: {selectedColor}
                 </span>
 
-                <div className="flex items-center gap-[8px]" style={{ height: '36px' }}>
-                  {/* Swatch 1: MidNight Black */}
-                  <button
-                    onClick={() => setSelectedColor('MidNight Black')}
-                    className={`cursor-pointer transition-all ${
-                      selectedColor === 'MidNight Black'
-                        ? 'ring-2 ring-black ring-offset-2'
-                        : 'opacity-90 hover:opacity-100'
-                    }`}
-                    style={{
-                      width: '36px',
-                      height: '36px',
-                      background: '#000000',
-                      border: 'none'
-                    }}
-                    title="MidNight Black"
-                    aria-label="MidNight Black"
-                  />
-
-                  {/* Swatch 2: Midnight Blue / Navy */}
-                  <button
-                    onClick={() => setSelectedColor('Midnight Blue')}
-                    className={`cursor-pointer transition-all ${
-                      selectedColor === 'Midnight Blue'
-                        ? 'ring-2 ring-black ring-offset-2'
-                        : 'opacity-90 hover:opacity-100'
-                    }`}
-                    style={{
-                      width: '36px',
-                      height: '36px',
-                      background: '#0a194f',
-                      border: 'none'
-                    }}
-                    title="Midnight Blue"
-                    aria-label="Midnight Blue"
-                  />
+                <div className="flex items-center flex-wrap gap-[8px]" style={{ minHeight: '36px' }}>
+                  {productColors.map((col) => {
+                    const isSelected = selectedColor === col.name;
+                    return (
+                      <button
+                        key={col.name}
+                        type="button"
+                        onClick={() => setSelectedColor(col.name)}
+                        className={`cursor-pointer transition-all ${
+                          isSelected
+                            ? 'ring-2 ring-black ring-offset-2'
+                            : 'opacity-90 hover:opacity-100'
+                        }`}
+                        style={{
+                          width: '36px',
+                          height: '36px',
+                          background: col.hex || '#000000',
+                          border: col.hex && col.hex.toLowerCase() === '#ffffff' ? '1px solid #DDDDDD' : 'none'
+                        }}
+                        title={col.name}
+                        aria-label={col.name}
+                      />
+                    );
+                  })}
                 </div>
               </div>
 

@@ -432,7 +432,16 @@ export const AdminProvider = ({ children }) => {
       status: productData.status || 'Active',
       price: productData.price ? (String(productData.price).startsWith('Rs.') ? productData.price : `Rs.${productData.price}`) : 'Rs.6500',
       inventory: `${productData.inventory || 12} Left`,
-      image: productData.image || cropFrontImg
+      image: productData.image || cropFrontImg,
+      raw: {
+        ...productData,
+        id: Date.now(),
+        name: productData.title || productData.name,
+        price: productData.price,
+        sizes: productData.sizes,
+        colors: productData.colors,
+        stockQuantities: productData.stockQuantities
+      }
     };
     setProducts(prev => [newP, ...prev]);
     return newP;
