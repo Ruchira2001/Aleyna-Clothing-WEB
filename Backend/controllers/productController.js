@@ -389,10 +389,12 @@ exports.updateProduct = async (req, res, next) => {
         tags: updateData.tags || []
       });
     } else {
-      product = await Product.findByIdAndUpdate(product._id, { $set: updateData }, {
-        new: true,
-        runValidators: true
-      });
+      if (updateData.stockQuantities !== undefined) {
+        product.stockQuantities = updateData.stockQuantities;
+        product.markModified('stockQuantities');
+      }
+      product.set(updateData);
+      await product.save();
     }
 
     // Real-Time Socket Broadcast

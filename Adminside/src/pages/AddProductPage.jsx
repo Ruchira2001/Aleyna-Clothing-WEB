@@ -7,7 +7,8 @@ import {
   Plus, 
   MoreHorizontal,
   Check,
-  X
+  X,
+  Trash2
 } from 'lucide-react';
 import cropFrontImg from '../assets/black-satin-crop-front.png';
 import cropBackImg from '../assets/black-satin-crop-back.png';
@@ -115,6 +116,7 @@ export const AddProductPage = () => {
     'S-Navy Blue': 5
   });
   const [editingQtyKey, setEditingQtyKey] = useState(null);
+  const [deletedVariantKeys, setDeletedVariantKeys] = useState([]);
 
   useEffect(() => {
     const currentId = editingProduct ? (editingProduct._id || editingProduct.id) : null;
@@ -170,6 +172,31 @@ export const AddProductPage = () => {
       }
       if (editingProduct.stockQuantities && Object.keys(editingProduct.stockQuantities).length) {
         setStockQuantities(editingProduct.stockQuantities);
+        // Identify any variants previously deleted:
+        const existingKeys = Object.keys(editingProduct.stockQuantities);
+        const deleted = [];
+        const loadedSizes = Array.isArray(editingProduct.sizes) ? editingProduct.sizes : [];
+        const loadedColors = Array.isArray(editingProduct.colors) 
+          ? editingProduct.colors.map(c => typeof c === 'object' ? c.name : c) 
+          : [];
+
+        loadedSizes.forEach(sz => {
+          loadedColors.forEach(col => {
+            const k = `${sz}-${col}`;
+            const exists = existingKeys.some(ek => 
+              ek.toLowerCase() === k.toLowerCase() ||
+              ek.toLowerCase() === `${col}-${sz}`.toLowerCase() ||
+              ek.toLowerCase() === `${sz}_${col}`.toLowerCase() ||
+              ek.toLowerCase() === `${col}_${sz}`.toLowerCase()
+            );
+            if (!exists) {
+              deleted.push(k);
+            }
+          });
+        });
+        setDeletedVariantKeys(deleted);
+      } else {
+        setDeletedVariantKeys([]);
       }
     } else if (!editingProduct && initializedIdRef.current !== 'new') {
       initializedIdRef.current = 'new';
@@ -188,6 +215,7 @@ export const AddProductPage = () => {
         'S-Black': 5,
         'S-Navy Blue': 5
       });
+      setDeletedVariantKeys([]);
     }
   }, [editingProduct, categories, collections]);
 
@@ -228,9 +256,13 @@ export const AddProductPage = () => {
   };
 
   const toggleSize = (sz) => {
-    setSelectedSizes((prev) =>
-      prev.includes(sz) ? prev.filter((s) => s !== sz) : [...prev, sz]
-    );
+    setSelectedSizes((prev) => {
+      const willSelect = !prev.includes(sz);
+      if (willSelect) {
+        setDeletedVariantKeys((dKeys) => dKeys.filter((k) => !k.startsWith(`${sz}-`)));
+      }
+      return willSelect ? [...prev, sz] : prev.filter((s) => s !== sz);
+    });
   };
 
   const removeCustomSize = (e, sz) => {
@@ -267,9 +299,13 @@ export const AddProductPage = () => {
   };
 
   const toggleColor = (colorName) => {
-    setSelectedColors((prev) =>
-      prev.includes(colorName) ? prev.filter((c) => c !== colorName) : [...prev, colorName]
-    );
+    setSelectedColors((prev) => {
+      const willSelect = !prev.includes(colorName);
+      if (willSelect) {
+        setDeletedVariantKeys((dKeys) => dKeys.filter((k) => !k.endsWith(`-${colorName}`)));
+      }
+      return willSelect ? [...prev, colorName] : prev.filter((c) => c !== colorName);
+    });
   };
 
   const removeCustomColor = (e, colorName) => {
@@ -278,26 +314,57 @@ export const AddProductPage = () => {
     setSelectedColors((prev) => prev.filter((c) => c !== colorName));
   };
 
-  // Real-time dynamic variant combinations matrix
+  // Delete single variant row in real-time
+  const handleDeleteVariant = (keyToDelete) => {
+    const updatedDeleted = [...deletedVariantKeys, keyToDelete];
+    setDeletedVariantKeys(updatedDeleted);
+
+    setStockQuantities((prev) => {
+      const next = { ...prev };
+      delete next[keyToDelete];
+      return next;
+    });
+
+    // Check remaining variant combinations after this deletion
+    const remaining = variantCombinations.filter((v) => v.key !== keyToDelete);
+    const remainingSizes = Array.from(new Set(remaining.map((v) => v.size).filter((s) => s && s !== 'Standard')));
+    const remainingColors = Array.from(new Set(remaining.map((v) => v.color).filter((c) => c && c !== 'Standard')));
+
+    // If a size has no remaining variant rows at all, unselect it in real-time
+    setSelectedSizes((prev) => prev.filter((s) => remainingSizes.includes(s)));
+    // If a color has no remaining variant rows at all, unselect it in real-time
+    setSelectedColors((prev) => prev.filter((c) => remainingColors.includes(c)));
+  };
+
+  // Real-time dynamic variant combinations matrix (excluding deleted rows)
   const variantCombinations = React.useMemo(() => {
     const list = [];
     if (selectedSizes.length > 0 && selectedColors.length > 0) {
       for (const sz of selectedSizes) {
         for (const col of selectedColors) {
-          list.push({ size: sz, color: col, key: `${sz}-${col}` });
+          const key = `${sz}-${col}`;
+          if (!deletedVariantKeys.includes(key)) {
+            list.push({ size: sz, color: col, key });
+          }
         }
       }
     } else if (selectedSizes.length > 0) {
       for (const sz of selectedSizes) {
-        list.push({ size: sz, color: 'Standard', key: `${sz}-Standard` });
+        const key = `${sz}-Standard`;
+        if (!deletedVariantKeys.includes(key)) {
+          list.push({ size: sz, color: 'Standard', key });
+        }
       }
     } else if (selectedColors.length > 0) {
       for (const col of selectedColors) {
-        list.push({ size: 'Standard', color: col, key: `Standard-${col}` });
+        const key = `Standard-${col}`;
+        if (!deletedVariantKeys.includes(key)) {
+          list.push({ size: 'Standard', color: col, key });
+        }
       }
     }
     return list;
-  }, [selectedSizes, selectedColors]);
+  }, [selectedSizes, selectedColors, deletedVariantKeys]);
 
   const updateQuantity = (key, delta) => {
     setStockQuantities((prev) => {
@@ -335,7 +402,14 @@ export const AddProductPage = () => {
 
     const cleanImage = uploadedImage ? (uploadedImage.startsWith('http://localhost:5000/uploads') ? uploadedImage.replace('http://localhost:5000', '') : uploadedImage) : null;
 
-    const formattedColors = selectedColors.map((cName) => {
+    // Derive only the true active sizes and colors that exist in the non-deleted variant rows
+    const activeSizes = Array.from(new Set(variantCombinations.map((v) => v.size).filter((s) => s && s !== 'Standard')));
+    const activeColorNames = Array.from(new Set(variantCombinations.map((v) => v.color).filter((c) => c && c !== 'Standard')));
+
+    const finalSizes = activeSizes.length > 0 ? activeSizes : (variantCombinations.length === 0 ? [] : selectedSizes);
+    const finalColorNames = activeColorNames.length > 0 ? activeColorNames : (variantCombinations.length === 0 ? [] : selectedColors);
+
+    const formattedColors = finalColorNames.map((cName) => {
       const match = availableColors.find(
         (c) => c.name.toLowerCase() === (cName || '').toLowerCase()
       );
@@ -377,7 +451,7 @@ export const AddProductPage = () => {
       image: cleanImage,
       images: cleanImage ? [cleanImage] : [],
       sizeChart: sizeChartImage,
-      sizes: selectedSizes,
+      sizes: finalSizes,
       colors: formattedColors,
       stockQuantities: activeStock,
       inventory: totalInventory
@@ -912,13 +986,27 @@ export const AddProductPage = () => {
                     <th className="py-4 px-8 text-center text-[14px] font-medium text-[#000000] tracking-[-0.02em]">
                       Stock Status
                     </th>
+                    <th className="py-4 px-6 text-center text-[14px] font-medium text-[#000000] tracking-[-0.02em]">
+                      Action
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#ECECEC] bg-white">
                   {variantCombinations.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="py-10 text-center text-[14px] text-[#7F7E83]">
-                        No variants selected. Please select or add at least one size or color above to generate variants.
+                      <td colSpan={5} className="py-10 text-center text-[14px] text-[#7F7E83]">
+                        <div className="flex flex-col items-center justify-center gap-2">
+                          <span>No variants selected or all rows were deleted.</span>
+                          {deletedVariantKeys.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setDeletedVariantKeys([])}
+                              className="text-[13px] font-medium text-black underline hover:text-neutral-600 cursor-pointer border-none bg-transparent"
+                            >
+                              Restore deleted rows ({deletedVariantKeys.length})
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ) : (
@@ -1001,12 +1089,34 @@ export const AddProductPage = () => {
                               </button>
                             </div>
                           </td>
+                          <td className="py-3 px-6 text-center">
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteVariant(rowKey)}
+                              className="w-8 h-8 rounded-full hover:bg-red-50 text-neutral-400 hover:text-red-600 flex items-center justify-center transition-all cursor-pointer border-none bg-transparent mx-auto group/del active:scale-95"
+                              title="Delete this variant row"
+                            >
+                              <Trash2 className="w-4 h-4 transition-transform group-hover/del:scale-110" />
+                            </button>
+                          </td>
                         </tr>
                       );
                     })
                   )}
                 </tbody>
               </table>
+              {deletedVariantKeys.length > 0 && variantCombinations.length > 0 && (
+                <div className="py-2.5 px-8 bg-[#FAFAFA] border-t border-[#ECECEC] flex items-center justify-between text-[12px] text-[#7F7E83]">
+                  <span>{deletedVariantKeys.length} variant row(s) deleted</span>
+                  <button
+                    type="button"
+                    onClick={() => setDeletedVariantKeys([])}
+                    className="font-medium text-black hover:underline cursor-pointer border-none bg-transparent p-0"
+                  >
+                    Restore all deleted rows
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 

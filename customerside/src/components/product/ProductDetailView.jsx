@@ -69,7 +69,53 @@ export const ProductDetailView = () => {
     ? relatedProducts 
     : products.filter((p) => p.id !== product.id).slice(0, 4);
 
+  // Helper to determine exact stock for any size + color combination
+  const getVariantStock = (size, color) => {
+    if (!product) return 0;
+    const sq = product.stockQuantities;
+    if (sq && typeof sq === 'object') {
+      const s = String(size || '').trim();
+      const c = String(color || '').trim();
+
+      const candidateKeys = [
+        `${s}-${c}`,
+        `${c}-${s}`,
+        `${s}_${c}`,
+        `${c}_${s}`,
+        `${s}-Standard`,
+        `Standard-${c}`
+      ];
+
+      for (const k of candidateKeys) {
+        if (sq[k] !== undefined) {
+          return Math.max(0, Number(sq[k]));
+        }
+      }
+
+      const sqKeys = Object.keys(sq);
+      for (const k of candidateKeys) {
+        const found = sqKeys.find((item) => item.toLowerCase() === k.toLowerCase());
+        if (found && sq[found] !== undefined) {
+          return Math.max(0, Number(sq[found]));
+        }
+      }
+
+      if (sqKeys.length > 0) {
+        return 0;
+      }
+    }
+
+    if (product.inventory !== undefined && product.inventory !== null) {
+      return Math.max(0, Number(product.inventory));
+    }
+    return 12;
+  };
+
+  const currentVariantStock = getVariantStock(selectedSize, selectedColor);
+  const isCurrentVariantInStock = currentVariantStock > 0;
+
   const handleAddToCart = () => {
+    if (!isCurrentVariantInStock) return;
     addToCart(product, selectedSize, selectedColor, quantity);
   };
 
@@ -300,12 +346,16 @@ export const ProductDetailView = () => {
                 >
                   {productSizes.map((sz) => {
                     const isSelected = selectedSize === sz;
+                    const szStock = getVariantStock(sz, selectedColor);
+                    const isAvailable = szStock > 0;
                     return (
                       <button
                         key={sz}
                         type="button"
                         onClick={() => setSelectedSize(sz)}
-                        className="cursor-pointer flex items-center justify-center transition-colors text-[14px]"
+                        className={`cursor-pointer flex items-center justify-center transition-colors text-[14px] relative ${
+                          !isAvailable ? 'opacity-40 line-through' : ''
+                        }`}
                         style={{
                           minWidth: '36px',
                           height: '36px',
@@ -317,6 +367,7 @@ export const ProductDetailView = () => {
                           border: 'none',
                           outline: 'none'
                         }}
+                        title={!isAvailable ? `${sz} is out of stock in ${selectedColor}` : sz}
                       >
                         {sz}
                       </button>
@@ -345,26 +396,35 @@ export const ProductDetailView = () => {
 
                 <div className="flex items-center flex-wrap gap-[8px]" style={{ minHeight: '36px' }}>
                   {productColors.map((col) => {
-                    const isSelected = selectedColor === col.name;
+                    const isSelected = (selectedColor || '').toLowerCase() === col.name.toLowerCase();
+                    const isWhite = col.hex && col.hex.toLowerCase() === '#ffffff';
+                    const colStock = getVariantStock(selectedSize, col.name);
+                    const isAvailable = colStock > 0;
                     return (
                       <button
                         key={col.name}
                         type="button"
                         onClick={() => setSelectedColor(col.name)}
-                        className={`cursor-pointer transition-all ${
+                        className={`cursor-pointer transition-all relative ${
                           isSelected
                             ? 'ring-2 ring-black ring-offset-2'
                             : 'opacity-90 hover:opacity-100'
-                        }`}
+                        } ${!isAvailable ? 'opacity-30' : ''}`}
                         style={{
                           width: '36px',
                           height: '36px',
                           background: col.hex || '#000000',
-                          border: col.hex && col.hex.toLowerCase() === '#ffffff' ? '1px solid #DDDDDD' : 'none'
+                          border: isWhite ? '1px solid #DDDDDD' : 'none'
                         }}
-                        title={col.name}
+                        title={!isAvailable ? `${col.name} is out of stock in size ${selectedSize}` : col.name}
                         aria-label={col.name}
-                      />
+                      >
+                        {!isAvailable && (
+                          <span className="absolute inset-0 flex items-center justify-center">
+                            <span className="w-full h-[1px] bg-red-500 rotate-45 transform" />
+                          </span>
+                        )}
+                      </button>
                     );
                   })}
                 </div>
@@ -420,13 +480,35 @@ export const ProductDetailView = () => {
               </div>
             </div>
 
+            {/* Real-time stock status badge */}
+            <div className="mt-4 flex items-center gap-2">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${isCurrentVariantInStock ? 'bg-emerald-600' : 'bg-red-500'}`} />
+              <span 
+                className="text-[13px] font-normal"
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  color: isCurrentVariantInStock ? '#166534' : '#DC2626'
+                }}
+              >
+                {isCurrentVariantInStock 
+                  ? `In Stock (${currentVariantStock} unit${currentVariantStock === 1 ? '' : 's'} available)` 
+                  : 'Out of stock for this variant'}
+              </span>
+            </div>
+
             {/* Buttons Row: Add to cart button + Wishlist button */}
-            <div className="mt-[28px] flex items-center gap-[12px]">
+            <div className="mt-[20px] flex items-center gap-[12px]">
               
-              {/* add to cart button (width: 249, height: 45, gap: 10px, padding: 12px 81px, background: #000000, border: 1px solid #000000) */}
+              {/* add to cart button */}
               <button
+                type="button"
                 onClick={handleAddToCart}
-                className="cursor-pointer flex items-center justify-center hover:bg-neutral-800 transition-colors"
+                disabled={!isCurrentVariantInStock}
+                className={`flex items-center justify-center transition-colors ${
+                  isCurrentVariantInStock 
+                    ? 'cursor-pointer hover:bg-neutral-800 bg-[#000000] border-[#000000]' 
+                    : 'cursor-not-allowed bg-[#9CA3AF] border-[#9CA3AF] opacity-80'
+                }`}
                 style={{
                   width: '249px',
                   height: '45px',
@@ -435,8 +517,7 @@ export const ProductDetailView = () => {
                   paddingRight: '81px',
                   paddingBottom: '12px',
                   paddingLeft: '81px',
-                  background: '#000000',
-                  border: '1px solid #000000'
+                  border: '1px solid'
                 }}
               >
                 {/* Add to Cart text (width: 85, height: 19, Inter 16px 400 Regular, letter-spacing -2%, color #FFFFFF) */}
@@ -453,7 +534,7 @@ export const ProductDetailView = () => {
                     whiteSpace: 'nowrap'
                   }}
                 >
-                  Add to Cart
+                  {isCurrentVariantInStock ? 'Add to Cart' : 'Out of Stock'}
                 </span>
               </button>
 
