@@ -170,7 +170,7 @@ export const CartProvider = ({ children }) => {
       }
     });
 
-    setIsCartOpen(true);
+    setIsCartOpen(false);
     showToast('Added to cart');
   };
 

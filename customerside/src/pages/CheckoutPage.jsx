@@ -28,7 +28,14 @@ function CartItemsBreakdown({
     <div className="flex flex-col select-none" style={{ width: '561px' }}>
       {/* Item list */}
       <div className="flex flex-col">
-        {items.map((item) => (
+        {items.length === 0 ? (
+          <div className="py-12 flex flex-col items-center justify-center text-center">
+            <p style={{ fontFamily: inter, fontSize: '14px', color: '#777777', margin: 0 }}>
+              Your shopping bag is currently empty.
+            </p>
+          </div>
+        ) : (
+          items.map((item) => (
           <div key={item.key}>
             {/* itembox: width:561, height:178, gap:16 */}
             <div
@@ -204,7 +211,7 @@ function CartItemsBreakdown({
               }}
             />
           </div>
-        ))}
+        )))}
       </div>
 
       {/* Breakdown: Subtotal & Shipping */}
