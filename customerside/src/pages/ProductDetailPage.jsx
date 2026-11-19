@@ -1,8 +1,41 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Heart, Minus, Plus, ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { products } from '../data/products';
 import ProductCard from '../components/product/ProductCard';
+
+const COLOR_PRESETS = {
+  'black': '#000000',
+  'midnight black': '#000000',
+  'navy': '#00058A',
+  'navy blue': '#00058A',
+  'midnight blue': '#0a194f',
+  'blue': '#1D4ED8',
+  'white': '#FFFFFF',
+  'ivory': '#FDFBF7',
+  'ivory white': '#FDFBF7',
+  'beige': '#D4B996',
+  'cream': '#FFFDD0',
+  'red': '#DC2626',
+  'crimson': '#991B1B',
+  'crimson red': '#991B1B',
+  'green': '#15803D',
+  'sage green': '#879883',
+  'sage': '#879883',
+  'olive': '#556B2F',
+  'pink': '#EC4899',
+  'rose pink': '#E8A598',
+  'rose': '#E8A598',
+  'brown': '#5A3D28',
+  'charcoal': '#333333',
+  'grey': '#6B7280',
+  'gray': '#6B7280',
+  'yellow': '#EAB308',
+  'purple': '#7E22CE',
+  'orange': '#EA580C',
+  'gold': '#D4AF37',
+  'silver': '#C0C0C0'
+};
 
 export const ProductDetailPage = () => {
   const {
@@ -19,13 +52,47 @@ export const ProductDetailPage = () => {
   const allProducts = productsList && productsList.length ? productsList : products;
   const product = (selectedProduct ? (allProducts.find(p => String(p.id) === String(selectedProduct.id) || String(p._id) === String(selectedProduct.id) || (p.code && p.code === selectedProduct.code)) || selectedProduct) : null) || allProducts.find((p) => p.id === 'prod-8' || p.code === 'ANA-10033/T') || allProducts[0];
 
+  // Dynamic sizes & colors directly from real-time product model
+  const productSizes = Array.isArray(product.sizes) && product.sizes.length > 0 
+    ? product.sizes 
+    : ['S', 'M', 'L'];
+
+  const productColors = Array.isArray(product.colors) && product.colors.length > 0
+    ? product.colors.map(c => {
+        if (typeof c === 'string') {
+          return { name: c, hex: COLOR_PRESETS[c.toLowerCase()] || '#000000' };
+        }
+        return {
+          name: c.name || 'Black',
+          hex: c.hex || COLOR_PRESETS[c.name?.toLowerCase()] || '#000000'
+        };
+      })
+    : [
+        { name: 'Midnight Black', hex: '#000000' },
+        { name: 'Midnight Blue', hex: '#0a194f' }
+      ];
+
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [selectedSize, setSelectedSize] = useState('S');
-  const [selectedColor, setSelectedColor] = useState('Midnight Black');
+  const [selectedSize, setSelectedSize] = useState(() => productSizes[0] || 'S');
+  const [selectedColor, setSelectedColor] = useState(() => productColors[0]?.name || 'Midnight Black');
   const [quantity, setQuantity] = useState(1);
   const [activeMobileTab, setActiveMobileTab] = useState('Description');
   const [mobileRelatedPage, setMobileRelatedPage] = useState(0);
   const [showSizeChart, setShowSizeChart] = useState(false);
+
+  // Synchronize selection in real-time if sizes or colors update
+  useEffect(() => {
+    if (productSizes.length > 0 && !productSizes.includes(selectedSize)) {
+      setSelectedSize(productSizes[0]);
+    }
+  }, [product, productSizes, selectedSize]);
+
+  useEffect(() => {
+    const colorNames = productColors.map(c => c.name);
+    if (colorNames.length > 0 && !colorNames.some(cn => cn.toLowerCase() === (selectedColor || '').toLowerCase())) {
+      setSelectedColor(colorNames[0]);
+    }
+  }, [product, productColors, selectedColor]);
 
   // Accordion state for the 3 horizontal columns on desktop
   const [openSections, setOpenSections] = useState({
@@ -273,13 +340,13 @@ export const ProductDetailPage = () => {
               </p>
 
               {/* Size & Color Row */}
-              <div className="flex items-start gap-[48px] mt-[24px]">
+              <div className="flex flex-wrap items-start gap-[48px] mt-[24px]">
                 
                 {/* Size Container */}
                 <div>
                   <span 
                     style={{
-                      width: '124px',
+                      minWidth: '124px',
                       height: '19px',
                       fontFamily: "'Inter', sans-serif",
                       fontWeight: 400,
@@ -295,22 +362,21 @@ export const ProductDetailPage = () => {
                   </span>
 
                   <div 
-                    className="flex items-center"
+                    className="flex items-center flex-wrap gap-2"
                     style={{
-                      width: '124px',
-                      height: '36px',
-                      gap: '8px'
+                      minHeight: '36px'
                     }}
                   >
-                    {['S', 'M', 'L'].map((sz) => (
+                    {productSizes.map((sz) => (
                       <button
                         key={sz}
+                        type="button"
                         onClick={() => setSelectedSize(sz)}
                         className="cursor-pointer flex items-center justify-center transition-colors text-[14px]"
                         style={{
-                          width: '36px',
+                          minWidth: '36px',
                           height: '36px',
-                          padding: '10px',
+                          padding: '10px 14px',
                           fontFamily: "'Inter', sans-serif",
                           fontWeight: 400,
                           background: selectedSize === sz ? '#000000' : '#EDEDED',
@@ -343,40 +409,31 @@ export const ProductDetailPage = () => {
                     Color: {selectedColor}
                   </span>
 
-                  <div className="flex items-center gap-[8px]" style={{ height: '36px' }}>
-                    <button
-                      onClick={() => setSelectedColor('Midnight Black')}
-                      className={`cursor-pointer transition-all ${
-                        selectedColor === 'Midnight Black'
-                          ? 'ring-2 ring-black ring-offset-2'
-                          : 'opacity-90 hover:opacity-100'
-                      }`}
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        background: '#000000',
-                        border: 'none'
-                      }}
-                      title="Midnight Black"
-                      aria-label="Midnight Black"
-                    />
-
-                    <button
-                      onClick={() => setSelectedColor('Midnight Blue')}
-                      className={`cursor-pointer transition-all ${
-                        selectedColor === 'Midnight Blue'
-                          ? 'ring-2 ring-black ring-offset-2'
-                          : 'opacity-90 hover:opacity-100'
-                      }`}
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        background: '#000080',
-                        border: 'none'
-                      }}
-                      title="Midnight Blue"
-                      aria-label="Midnight Blue"
-                    />
+                  <div className="flex items-center flex-wrap gap-[8px]" style={{ minHeight: '36px' }}>
+                    {productColors.map((col) => {
+                      const isSelected = (selectedColor || '').toLowerCase() === col.name.toLowerCase();
+                      const isWhite = col.hex && col.hex.toLowerCase() === '#ffffff';
+                      return (
+                        <button
+                          key={col.name}
+                          type="button"
+                          onClick={() => setSelectedColor(col.name)}
+                          className={`cursor-pointer transition-all ${
+                            isSelected
+                              ? 'ring-2 ring-black ring-offset-2'
+                              : 'opacity-90 hover:opacity-100'
+                          }`}
+                          style={{
+                            width: '36px',
+                            height: '36px',
+                            background: col.hex || '#000000',
+                            border: isWhite ? '1px solid #D1D1D1' : 'none'
+                          }}
+                          title={col.name}
+                          aria-label={col.name}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -527,9 +584,12 @@ export const ProductDetailPage = () => {
                     }}
                   >
                     <p className="m-0" style={{ height: '15px' }}>Product Code: {product.details?.productCode || product.code || 'ANA-10033/T'}</p>
-                    <p className="m-0" style={{ height: '15px' }}>Material: {product.details?.material || '100% Premium Polyester Satin'}</p>
-                    <p className="m-0" style={{ height: '15px' }}>Weight: {product.details?.weight || '110g'}</p>
-                    <p className="m-0" style={{ height: '15px' }}>Model: {product.details?.modelInfo || 'Our Model is 170 cm Tall and Wears size M'}</p>
+                    <p className="m-0" style={{ height: '15px' }}>Material: {product.details?.material || product.material || '100% Premium Silk'}</p>
+                    <p className="m-0" style={{ height: '15px' }}>Weight: {product.details?.weight || product.weight || '150g'}</p>
+                    <p className="m-0" style={{ height: '15px' }}>Model: {product.details?.modelInfo || product.modelStats || 'Model is 175cm wearing S'}</p>
+                    {(product.details?.delivery || product.delivery) && (
+                      <p className="m-0" style={{ height: '15px' }}>Delivery: {product.details?.delivery || product.delivery}</p>
+                    )}
                   </div>
                 )}
               </div>
@@ -572,7 +632,7 @@ export const ProductDetailPage = () => {
                     }}
                   >
                     <p className="m-0">
-                      {product.care || 'Wash: Hand wash cold or machine wash cold on a Gentle/Delicate cycle. We strongly recommend using a mesh laundry bag to prevent the long satin ties from tangling or catching.'}
+                      {product.care || product.careInstructions || 'Wash: Hand wash cold or machine wash cold on a Gentle/Delicate cycle. We strongly recommend using a mesh laundry bag to prevent the long satin ties from tangling or catching.'}
                     </p>
                   </div>
                 )}
@@ -615,8 +675,8 @@ export const ProductDetailPage = () => {
                       color: '#777777'
                     }}
                   >
-                    <p className="m-0">Free delivery on orders over LKR 25,000. Delivery in 3-5 days.</p>
-                    <p className="m-0">Returns accepted within 7 days of delivery.must be unworn with tags.</p>
+                    <p className="m-0">{product.shipping || product.shippingReturns || 'Free delivery on orders over LKR 25,000. Delivery in 3-5 days.'}</p>
+                    <p className="m-0">Returns accepted within 7 days of delivery. Must be unworn with tags.</p>
                     <p className="m-0">All Products are Quality Checked Before Dispatch</p>
                   </div>
                 )}
@@ -743,7 +803,7 @@ export const ProductDetailPage = () => {
           </span>
         </div>
 
-        {/* Color: Midnight Black */}
+        {/* Color: {selectedColor} */}
         <div className="mt-5 px-3.5 sm:px-4">
           <span
             className="block text-black font-normal"
@@ -756,47 +816,36 @@ export const ProductDetailPage = () => {
             Color: {selectedColor}
           </span>
 
-          {/* Color boxes: width: 56, height: 24, top: 27px, gap: 8px */}
-          <div className="flex items-center gap-2 mt-2">
-            {/* Swatch 1: Midnight Black (24x24, border 1px solid #A9A9A9 when selected) */}
-            <button
-              type="button"
-              onClick={() => setSelectedColor('Midnight Black')}
-              className={`cursor-pointer transition-all ${
-                selectedColor.toLowerCase().includes('black')
-                  ? 'border border-[#A9A9A9]'
-                  : 'border border-transparent'
-              }`}
-              style={{
-                width: '24px',
-                height: '24px',
-                backgroundColor: '#000000'
-              }}
-              title="Midnight Black"
-              aria-label="Midnight Black"
-            />
-
-            {/* Swatch 2: Midnight Blue / Navy (24x24) */}
-            <button
-              type="button"
-              onClick={() => setSelectedColor('Midnight Blue')}
-              className={`cursor-pointer transition-all ${
-                selectedColor.toLowerCase().includes('blue')
-                  ? 'border border-[#A9A9A9]'
-                  : 'border border-transparent'
-              }`}
-              style={{
-                width: '24px',
-                height: '24px',
-                backgroundColor: '#000080'
-              }}
-              title="Midnight Blue"
-              aria-label="Midnight Blue"
-            />
+          {/* Color boxes */}
+          <div className="flex items-center flex-wrap gap-2 mt-2">
+            {productColors.map((col) => {
+              const isSelected = (selectedColor || '').toLowerCase() === col.name.toLowerCase();
+              const isWhite = col.hex && col.hex.toLowerCase() === '#ffffff';
+              return (
+                <button
+                  key={col.name}
+                  type="button"
+                  onClick={() => setSelectedColor(col.name)}
+                  className={`cursor-pointer transition-all ${
+                    isSelected
+                      ? 'ring-2 ring-black ring-offset-1'
+                      : 'border border-transparent'
+                  }`}
+                  style={{
+                    width: '24px',
+                    height: '24px',
+                    backgroundColor: col.hex || '#000000',
+                    border: isWhite && !isSelected ? '1px solid #D1D1D1' : undefined
+                  }}
+                  title={col.name}
+                  aria-label={col.name}
+                />
+              );
+            })}
           </div>
         </div>
 
-        {/* Size: S (16px Inter Regular, -2%) & Size Chart (10px Inter Regular, underline) */}
+        {/* Size: {selectedSize} & Size Chart */}
         <div className="mt-5 px-3.5 sm:px-4">
           <div className="flex items-center justify-between">
             <span
@@ -824,8 +873,8 @@ export const ProductDetailPage = () => {
           </div>
 
           {/* Size boxes */}
-          <div className="flex items-center gap-2 mt-2">
-            {['S', 'M', 'L'].map((sz) => {
+          <div className="flex items-center flex-wrap gap-2 mt-2">
+            {productSizes.map((sz) => {
               const isSelected = selectedSize === sz;
               return (
                 <button
@@ -834,8 +883,9 @@ export const ProductDetailPage = () => {
                   onClick={() => setSelectedSize(sz)}
                   className="cursor-pointer flex items-center justify-center transition-colors border-none"
                   style={{
-                    width: '24px',
+                    minWidth: '24px',
                     height: '24px',
+                    padding: '0 6px',
                     fontSize: '12px',
                     fontWeight: 400,
                     letterSpacing: '-0.02em',
@@ -974,9 +1024,12 @@ export const ProductDetailPage = () => {
                 style={{ letterSpacing: '-0.02em' }}
               >
                 <p className="m-0">• Product Code: {product.details?.productCode || product.code || 'ANA-10033/T'}</p>
-                <p className="m-0">• Material: {product.details?.material || '100% Premium Polyester Satin'}</p>
-                <p className="m-0">• Weight: {product.details?.weight || '110g'}</p>
-                <p className="m-0">• Model: {product.details?.modelInfo || 'Our Model is 170 cm Tall and Wears size M'}</p>
+                <p className="m-0">• Material: {product.details?.material || product.material || '100% Premium Silk'}</p>
+                <p className="m-0">• Weight: {product.details?.weight || product.weight || '150g'}</p>
+                <p className="m-0">• Model: {product.details?.modelInfo || product.modelStats || 'Model is 175cm wearing S'}</p>
+                {(product.details?.delivery || product.delivery) && (
+                  <p className="m-0">• Delivery: {product.details?.delivery || product.delivery}</p>
+                )}
               </div>
             )}
 
@@ -985,7 +1038,7 @@ export const ProductDetailPage = () => {
                 className="text-[10px] leading-[16px] text-[#777777] font-normal m-0"
                 style={{ letterSpacing: '-0.02em' }}
               >
-                {product.care || 'Wash: Hand wash cold or machine wash cold on a Gentle/Delicate cycle. We strongly recommend using a mesh laundry bag to prevent the long satin ties from tangling or catching.'}
+                {product.care || product.careInstructions || 'Wash: Hand wash cold or machine wash cold on a Gentle/Delicate cycle. We strongly recommend using a mesh laundry bag to prevent the long satin ties from tangling or catching.'}
               </p>
             )}
 
@@ -994,7 +1047,7 @@ export const ProductDetailPage = () => {
                 className="text-[10px] leading-[16px] text-[#777777] font-normal space-y-1"
                 style={{ letterSpacing: '-0.02em' }}
               >
-                <p className="m-0">• Free delivery on orders over LKR 25,000. Delivery in 3-5 days.</p>
+                <p className="m-0">• {product.shipping || product.shippingReturns || 'Free delivery on orders over LKR 25,000. Delivery in 3-5 days.'}</p>
                 <p className="m-0">• Returns accepted within 7 days of delivery. Must be unworn with tags.</p>
                 <p className="m-0">• All Products are Quality Checked Before Dispatch.</p>
               </div>

@@ -69,13 +69,24 @@ export const CartProvider = ({ children }) => {
     try {
       const res = await customerApi.getProducts();
       if (res && res.success && res.products && res.products.length > 0) {
-        setProductsList(res.products.map(p => ({
+        const mapped = res.products.map(p => ({
           ...p,
           id: p._id || p.id,
           images: p.images && p.images.length 
             ? p.images.map(img => typeof img === 'string' && img.startsWith('/uploads') ? `http://localhost:5000${img}` : img)
             : (initialProducts.find(ip => ip.code === p.code)?.images || initialProducts[0].images)
-        })));
+        }));
+        setProductsList(mapped);
+
+        setSelectedProduct(prev => {
+          if (!prev) return prev;
+          const fresh = mapped.find(p => 
+            String(p.id) === String(prev.id || prev._id) || 
+            String(p._id) === String(prev.id || prev._id) || 
+            (p.code && p.code === prev.code)
+          );
+          return fresh ? fresh : prev;
+        });
       }
     } catch (e) {
       console.warn('Backend products offline fallback:', e.message);
