@@ -1,5 +1,6 @@
 const Order = require('../models/Order');
 const { sendOrderConfirmationEmail, sendOrderStatusEmail } = require('../utils/emailService');
+const { sendOrderConfirmationSms, sendOrderStatusSms } = require('../utils/smsService');
 
 // @desc    Create new order (from customer checkout)
 // @route   POST /api/orders
@@ -89,9 +90,11 @@ exports.createOrder = async (req, res, next) => {
       io.emit('dashboard:changed', { action: 'order_created' });
     }
 
-    // Send Order Confirmation Email asynchronously to customer
+    // Send Order Confirmation Notifications (Email + SMS) asynchronously to customer
     sendOrderConfirmationEmail({ order: newOrder })
       .catch(err => console.error('[Aleyna Email] Order confirmation email error:', err.message));
+    sendOrderConfirmationSms({ order: newOrder })
+      .catch(err => console.error('[Aleyna SMS] Order confirmation SMS error:', err.message));
 
     res.status(201).json({
       success: true,
@@ -274,10 +277,12 @@ exports.updateOrderStatus = async (req, res, next) => {
 
     await order.save();
 
-    // Send Order Status Update Email asynchronously if status changed
+    // Send Order Status Update Notifications (Email + SMS) asynchronously if status changed
     if (statusChanged) {
       sendOrderStatusEmail({ order, statusText: status })
         .catch(err => console.error('[Aleyna Email] Order status email error:', err.message));
+      sendOrderStatusSms({ order, statusText: status })
+        .catch(err => console.error('[Aleyna SMS] Order status SMS error:', err.message));
     }
 
     // Real-Time Socket Broadcast
@@ -335,13 +340,20 @@ exports.updateDeliveryTracking = async (req, res, next) => {
 
     await order.save();
 
-    // Send Delivery Tracking / Status Update Email
+    // Send Delivery Tracking / Status Update Notifications (Email + SMS)
     if (trackingUpdated) {
+      const trackingNote = `Courier: ${order.deliveryTracking?.service || 'Delivery'}, Tracking ID: ${order.deliveryTracking?.trackingId || 'N/A'}`;
       sendOrderStatusEmail({
         order,
         statusText: order.status,
-        trackingNote: `Courier: ${order.deliveryTracking?.service || 'Delivery'}, Tracking ID: ${order.deliveryTracking?.trackingId || 'N/A'}`
+        trackingNote
       }).catch(err => console.error('[Aleyna Email] Tracking update email error:', err.message));
+
+      sendOrderStatusSms({
+        order,
+        statusText: order.status,
+        trackingNote
+      }).catch(err => console.error('[Aleyna SMS] Tracking update SMS error:', err.message));
     }
 
     // Real-Time Socket Broadcast

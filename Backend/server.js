@@ -6,7 +6,7 @@ const cors = require('cors');
 const morgan = require('morgan');
 const { Server } = require('socket.io');
 
-// Load environment variables
+// Load environment variables (including Text.lk SMS & Email settings)
 dotenv.config();
 
 // Connect to Database
