@@ -115,17 +115,18 @@ export const FavouritesPage = () => {
                 {/* Empty State when no items have been hearted */}
                 {displayedFavourites.length === 0 ? (
                   <div
-                    className="w-full py-20 flex flex-col items-center justify-center text-center border border-dashed border-[#E5E5E5] bg-[#FAFAFA] rounded-xs"
+                    className="w-full py-24 flex flex-col items-center justify-center text-center"
                     style={{ width: '1048px' }}
                   >
-                    <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center shadow-xs mb-4">
-                      <Heart className="w-6 h-6 text-[#999999] stroke-[1.5]" />
+                    <div className="w-12 h-12 flex items-center justify-center mb-3">
+                      <Heart className="w-6 h-6 text-black stroke-[1.2]" />
                     </div>
                     <h2
                       style={{
                         fontFamily: inter,
                         fontSize: '18px',
-                        fontWeight: 500,
+                        fontWeight: 400,
+                        letterSpacing: '-0.02em',
                         color: '#000000',
                         margin: '0 0 8px 0',
                       }}
@@ -282,10 +283,10 @@ export const FavouritesPage = () => {
           {/* Empty state on Mobile */}
           {displayedFavourites.length === 0 ? (
             <div className="w-full px-5 py-24 flex flex-col items-center justify-center text-center">
-              <div className="w-14 h-14 rounded-full bg-[#F5F5F5] flex items-center justify-center mb-4">
-                <Heart className="w-6 h-6 text-[#888888] stroke-[1.5]" />
+              <div className="w-12 h-12 flex items-center justify-center mb-3">
+                <Heart className="w-6 h-6 text-black stroke-[1.2]" />
               </div>
-              <h2 className="text-[16px] font-medium text-black mb-1">
+              <h2 className="text-[16px] font-normal text-black mb-1">
                 Your Favourites is Empty
               </h2>
               <p className="text-[12px] text-[#777777] max-w-xs mb-6 leading-relaxed">
