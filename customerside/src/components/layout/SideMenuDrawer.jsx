@@ -53,8 +53,7 @@ export const SideMenuDrawer = () => {
             <button 
               onClick={() => {
                 setIsMenuOpen(false);
-                setIsCartOpen(false);
-                navigateTo('checkout', 'All', 0);
+                setIsCartOpen(true);
               }}
               className="cursor-pointer hover:opacity-75 transition-opacity relative"
               aria-label="Cart"

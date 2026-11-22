@@ -412,75 +412,78 @@ export const CartDrawer = () => {
           )}
         </div>
 
-        {/* BOTTOM SECTION: Total + Checkout + Copyright + Bottom bar */}
+        {/* BOTTOM SECTION: Total + Checkout (when cart has items) + Copyright + Bottom bar */}
         <div className="w-full shrink-0 bg-white px-3.5 sm:px-4 pt-3 pb-3">
-          {/* Total row: width: 36/100, height: 19, 16px Inter Regular / Medium, -2%, #000000 */}
-          <div className="flex items-center justify-between mb-4">
-            <span 
-              className="text-black font-normal"
-              style={{
-                fontSize: '16px',
-                lineHeight: '100%',
-                letterSpacing: '-0.02em'
-              }}
-            >
-              Total
-            </span>
-            <span 
-              className="text-black font-medium"
-              style={{
-                fontSize: '16px',
-                lineHeight: '100%',
-                letterSpacing: '-0.02em'
-              }}
-            >
-              LKR {cartSubtotal.toLocaleString()}.00
-            </span>
-          </div>
+          {cart.length > 0 && (
+            <>
+              {/* Total row: width: 36/100, height: 19, 16px Inter Regular / Medium, -2%, #000000 */}
+              <div className="flex items-center justify-between mb-4">
+                <span 
+                  className="text-black font-normal"
+                  style={{
+                    fontSize: '16px',
+                    lineHeight: '100%',
+                    letterSpacing: '-0.02em'
+                  }}
+                >
+                  Total
+                </span>
+                <span 
+                  className="text-black font-medium"
+                  style={{
+                    fontSize: '16px',
+                    lineHeight: '100%',
+                    letterSpacing: '-0.02em'
+                  }}
+                >
+                  LKR {cartSubtotal.toLocaleString()}.00
+                </span>
+              </div>
 
-          {/* Checkout button: width: 353 (w-full max-w-[353px]), height: 46, gap: 8px, bg: #000000 */}
-          <button
-            type="button"
-            onClick={() => {
-              setIsCartOpen(false);
-              navigateTo('checkout');
-            }}
-            disabled={cart.length === 0}
-            className="w-full h-[46px] bg-[#000000] text-white flex items-center justify-center gap-2 cursor-pointer hover:bg-neutral-800 active:scale-[0.99] transition-all border-none disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {/* Basket icon: width: 20, height: 20 */}
-            <svg 
-              width="20" 
-              height="20" 
-              viewBox="0 0 24 24" 
-              fill="none" 
-              stroke="#FFFFFF" 
-              strokeWidth="1.5" 
-              strokeLinecap="round" 
-              strokeLinejoin="round"
-            >
-              <path d="m15 11-1 9" />
-              <path d="m19 11-4-7" />
-              <path d="M2 11h20" />
-              <path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8c.9 0 1.8-.7 2-1.6l1.6-7.4" />
-              <path d="m4.5 15.5h15" />
-              <path d="m5 11 4-7" />
-              <path d="m9 11 1 9" />
-            </svg>
+              {/* Checkout button: width: 353 (w-full max-w-[353px]), height: 46, gap: 8px, bg: #000000 */}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCartOpen(false);
+                  navigateTo('checkout');
+                }}
+                className="w-full h-[46px] bg-[#000000] text-white flex items-center justify-center gap-2 cursor-pointer hover:bg-neutral-800 active:scale-[0.99] transition-all border-none"
+              >
+                {/* Basket icon: width: 20, height: 20 */}
+                <svg 
+                  width="20" 
+                  height="20" 
+                  viewBox="0 0 24 24" 
+                  fill="none" 
+                  stroke="#FFFFFF" 
+                  strokeWidth="1.5" 
+                  strokeLinecap="round" 
+                  strokeLinejoin="round"
+                >
+                  <path d="m15 11-1 9" />
+                  <path d="m19 11-4-7" />
+                  <path d="M2 11h20" />
+                  <path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8c.9 0 1.8-.7 2-1.6l1.6-7.4" />
+                  <path d="m4.5 15.5h15" />
+                  <path d="m5 11 4-7" />
+                  <path d="m9 11 1 9" />
+                </svg>
 
-            {/* Checkout text: width 71, height 19, 16px Inter Regular, -2%, #FFFFFF */}
-            <span
-              style={{
-                fontSize: '16px',
-                fontWeight: 400,
-                lineHeight: '100%',
-                letterSpacing: '-0.02em',
-                color: '#FFFFFF'
-              }}
-            >
-              Checkout
-            </span>
-          </button>
+                {/* Checkout text: width 71, height 19, 16px Inter Regular, -2%, #FFFFFF */}
+                <span
+                  style={{
+                    fontSize: '16px',
+                    fontWeight: 400,
+                    lineHeight: '100%',
+                    letterSpacing: '-0.02em',
+                    color: '#FFFFFF'
+                  }}
+                >
+                  Checkout
+                </span>
+              </button>
+            </>
+          )}
 
           {/* © 2026 Aleyna Clothing-show this in the bottom of the page */}
           <p 

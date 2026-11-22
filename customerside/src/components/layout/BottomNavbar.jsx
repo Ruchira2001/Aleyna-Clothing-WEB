@@ -6,6 +6,7 @@ export const BottomNavbar = () => {
     currentView,
     navigateTo,
     setIsSearchOpen,
+    isCartOpen,
     setIsCartOpen,
     cartCount,
     isFilterOpen
@@ -40,13 +41,13 @@ export const BottomNavbar = () => {
     setVisible(true);
   }, [currentView]);
 
-  // Do not render bottom navbar if filter page/drawer, checkout, login, or register is active
-  if (isFilterOpen || ['checkout', 'login', 'register'].includes(currentView)) return null;
+  // Do not render bottom navbar if cart drawer, filter page/drawer, checkout, login, or register is active
+  if (isCartOpen || isFilterOpen || ['checkout', 'login', 'register'].includes(currentView)) return null;
 
   const isHomeActive = currentView === 'home';
   const isShopActive = currentView === 'shop' || currentView === 'products';
   const isFavouritesActive = currentView === 'favourites';
-  const isCartActive = currentView === 'cart';
+  const isCartActive = isCartOpen;
   const isAccountActive = currentView === 'account';
   const isOrdersActive = currentView === 'orders';
   const is3IconBar = ['account', 'orders', 'favourites'].includes(currentView);
@@ -263,8 +264,7 @@ export const BottomNavbar = () => {
         <button
           type="button"
           onClick={() => {
-            setIsCartOpen(false);
-            navigateTo('checkout', 'All', 0);
+            setIsCartOpen(true);
           }}
           className="relative flex flex-col items-center justify-center p-2 cursor-pointer transition-transform active:scale-90"
           aria-label="Cart"
