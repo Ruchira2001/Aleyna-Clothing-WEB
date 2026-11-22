@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Check, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { products } from '../data/products';
@@ -1183,6 +1183,48 @@ function CartItemsBreakdown({
       */
       const [step, setStep] = useState(() => (typeof checkoutStep === 'number' ? checkoutStep : 0));
 
+      /* Mobile Information section height synchronization */
+      const infoSectionRef = useRef(null);
+      const [infoSectionHeight, setInfoSectionHeight] = useState(() => {
+        try {
+          const saved = sessionStorage.getItem('aleyna_info_section_height');
+          return saved ? parseFloat(saved) : 563;
+        } catch {
+          return 563;
+        }
+      });
+
+      useEffect(() => {
+        if (!infoSectionRef.current) return;
+        const measure = () => {
+          if (infoSectionRef.current) {
+            const h = infoSectionRef.current.offsetHeight;
+            if (h && h > 300) {
+              setInfoSectionHeight(h);
+              try {
+                sessionStorage.setItem('aleyna_info_section_height', String(h));
+              } catch {
+                // ignore
+              }
+            }
+          }
+        };
+
+        measure();
+
+        let ro = null;
+        if (typeof ResizeObserver !== 'undefined') {
+          ro = new ResizeObserver(() => {
+            measure();
+          });
+          ro.observe(infoSectionRef.current);
+        }
+
+        return () => {
+          if (ro) ro.disconnect();
+        };
+      }, [step]);
+
       /* Form state auto-filled from currentUser */
       const [form, setForm] = useState(() => ({
         firstName: currentUser?.firstName || '',
@@ -1732,8 +1774,8 @@ function CartItemsBreakdown({
                 {/* STEP 0: Information (ss 2) */}
                 {step === 0 && (
                   <div
+                    ref={infoSectionRef}
                     className="w-full flex flex-col justify-between"
-                    style={{ height: '557px' }}
                   >
                     <div>
                       {/* Contact * row */}
@@ -1866,7 +1908,7 @@ function CartItemsBreakdown({
                 {step === 1 && (
                   <div
                     className="w-full flex flex-col justify-between"
-                    style={{ height: '557px' }}
+                    style={{ height: `${infoSectionHeight}px` }}
                   >
                     <div>
                       <div className="mb-4">
@@ -1937,7 +1979,7 @@ function CartItemsBreakdown({
                 {step === 2 && (
                   <div
                     className="w-full flex flex-col justify-between"
-                    style={{ height: '557px' }}
+                    style={{ height: `${infoSectionHeight}px` }}
                   >
                     <div>
                       <div className="mb-4">
@@ -2005,7 +2047,7 @@ function CartItemsBreakdown({
                 {step === 3 && (
                   <div
                     className="w-full flex flex-col justify-between"
-                    style={{ height: '557px' }}
+                    style={{ height: `${infoSectionHeight}px` }}
                   >
                     <div>
                       <div className="mb-4">
@@ -2110,7 +2152,7 @@ function CartItemsBreakdown({
                 {step === 4 && (
                   <div
                     className="w-full flex flex-col justify-between"
-                    style={{ height: '557px' }}
+                    style={{ height: `${infoSectionHeight}px` }}
                   >
                     <div className="w-full">
                       {/* 1. Contact information */}
