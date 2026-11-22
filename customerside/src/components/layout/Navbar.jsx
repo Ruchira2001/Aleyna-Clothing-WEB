@@ -276,33 +276,27 @@ export const Navbar = () => {
             />
           </button>
 
-          {/* Right: Cart icon on checkout (matching ss 1), or User icon on other pages */}
+          {/* Right: Close icon on checkout, or User icon on other pages */}
           {currentView === 'checkout' ? (
             <button
               type="button"
-              onClick={() => setIsCartOpen(true)}
-              className="cursor-pointer focus:outline-none p-1.5 -mr-1 text-black active:opacity-60 flex items-center justify-center relative"
-              aria-label="Shopping Cart"
+              onClick={() => {
+                navigateTo('home');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="cursor-pointer focus:outline-none p-1.5 -mr-1 text-black active:opacity-60 flex items-center justify-center"
+              aria-label="Close Checkout"
             >
               <svg 
-                width="20" 
-                height="20" 
-                viewBox="0 0 24 24" 
+                width="18" 
+                height="18" 
+                viewBox="0 0 18 18" 
                 fill="none" 
-                stroke="#000000" 
-                strokeWidth="1.5" 
-                strokeLinecap="round" 
-                strokeLinejoin="round"
+                xmlns="http://www.w3.org/2000/svg"
               >
-                <circle cx="9" cy="21" r="1" />
-                <circle cx="20" cy="21" r="1" />
-                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                <path d="M13.5 4.5L4.5 13.5" stroke="#000000" strokeWidth="1.5" strokeLinecap="square" />
+                <path d="M4.5 4.5L13.5 13.5" stroke="#000000" strokeWidth="1.5" strokeLinecap="square" />
               </svg>
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-black text-white text-[8px] rounded-full w-3.5 h-3.5 flex items-center justify-center font-bold">
-                  {cartCount}
-                </span>
-              )}
             </button>
           ) : (
             <button

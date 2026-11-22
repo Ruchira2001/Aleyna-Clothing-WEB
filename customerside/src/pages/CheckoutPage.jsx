@@ -562,8 +562,8 @@ function CartItemsBreakdown({
   ───────────────────────────────────────── */
   function StepShipping({ shipping, setShipping }) {
     const options = [
-      { id: 'standard', label: 'Standard Shipping', duration: '3-5 Days', price: 'Free', cost: 0 },
-      { id: 'fast', label: 'Fast Shipping', duration: '1-2 Days', price: 'LKR 500.00', cost: 500 },
+      { id: 'standard', label: 'Fardar Express', duration: '3-5 Days', price: 'LKR 400.00', cost: 400 },
+      { id: 'fast', label: 'Express Delivery', duration: '1-2 Days', price: 'LKR 500.00', cost: 500 },
     ];
 
     return (
@@ -581,7 +581,7 @@ function CartItemsBreakdown({
             marginBottom: '28px',
           }}
         >
-          Shipping Method
+          Delivery Method
         </span>
 
         <div className="flex flex-col">
@@ -682,7 +682,7 @@ function CartItemsBreakdown({
   ───────────────────────────────────────── */
   function StepPaymentMethod({ paymentMethod, setPaymentMethod }) {
     const methods = [
-      { id: 'credit', label: 'Credit card' },
+      { id: 'credit', label: 'Credit or Debit Card' },
       { id: 'koko', label: 'koko' },
       { id: 'minpay', label: 'Min Pay' },
     ];
@@ -702,7 +702,7 @@ function CartItemsBreakdown({
             marginBottom: '28px',
           }}
         >
-          Payment method
+          Payment Method *
         </span>
 
         <div className="flex flex-col">
@@ -746,7 +746,7 @@ function CartItemsBreakdown({
                   {m.label}
                 </span>
 
-                {m.id === 'credit' && isSelected && (
+                {m.id === 'credit' && (
                   <div className="flex items-center gap-[8px] ml-auto">
                     <div
                       className="flex items-center justify-center"
@@ -927,10 +927,10 @@ function CartItemsBreakdown({
       paymentForm,
       onEditStep,
     }) {
-      const shippingLabel = shipping === 'standard' ? 'Standard Shipping' : 'Fast Shipping';
+      const shippingLabel = shipping === 'fast' ? 'Express Delivery' : 'Fardar Express';
       const paymentLabel =
         paymentMethod === 'credit'
-          ? `Credit Card (Ending in ${paymentForm?.cardNumber?.replace(/\s/g, '').slice(-4) || '****'})`
+          ? `Credit or Debit Card (Ending in ${paymentForm?.cardNumber?.replace(/\s/g, '').slice(-4) || '****'})`
           : paymentMethod === 'koko' ? 'Koko' : 'Cash on Delivery';
 
       const summaryRows = [
@@ -945,7 +945,7 @@ function CartItemsBreakdown({
           targetStep: 0,
         },
         {
-          label: 'Shipping method',
+          label: 'Delivery method',
           value: shippingLabel,
           targetStep: 1,
         },
@@ -1737,7 +1737,10 @@ function CartItemsBreakdown({
               <div className="w-full px-3.5 sm:px-4 mt-5">
                 {/* STEP 0: Information (ss 2) */}
                 {step === 0 && (
-                  <div className="w-full flex flex-col justify-between min-h-[557px]">
+                  <div
+                    className="w-full flex flex-col justify-between"
+                    style={{ minHeight: '557px' }}
+                  >
                     <div>
                       {/* Contact * row */}
                       <div className="flex items-center justify-between mb-3">
@@ -1865,16 +1868,19 @@ function CartItemsBreakdown({
                   </div>
                 )}
 
-                {/* STEP 1: Shipping Method (ss 3) */}
+                {/* STEP 1: Delivery Method (ss 3) */}
                 {step === 1 && (
-                  <div className="w-full flex flex-col justify-between min-h-[557px]">
+                  <div
+                    className="w-full flex flex-col justify-between"
+                    style={{ minHeight: '557px' }}
+                  >
                     <div>
                       <div className="mb-4">
                         <span
                           className="text-black font-normal"
                           style={{ fontSize: '16px', lineHeight: '100%', letterSpacing: '-0.02em' }}
                         >
-                          Shipping Method *
+                          Delivery Method *
                         </span>
                       </div>
 
@@ -1935,7 +1941,10 @@ function CartItemsBreakdown({
 
                 {/* STEP 2: Payment Method Selection (ss 4) */}
                 {step === 2 && (
-                  <div className="w-full flex flex-col justify-between min-h-[557px]">
+                  <div
+                    className="w-full flex flex-col justify-between"
+                    style={{ minHeight: '557px' }}
+                  >
                     <div>
                       <div className="mb-4">
                         <span
@@ -2000,7 +2009,10 @@ function CartItemsBreakdown({
 
                 {/* STEP 3: Payment Details Form (ss 5) */}
                 {step === 3 && (
-                  <div className="w-full flex flex-col justify-between min-h-[557px]">
+                  <div
+                    className="w-full flex flex-col justify-between"
+                    style={{ minHeight: '557px' }}
+                  >
                     <div>
                       <div className="mb-4">
                         <span
@@ -2102,7 +2114,10 @@ function CartItemsBreakdown({
 
                 {/* STEP 4: Confirmation */}
                 {step === 4 && (
-                  <div className="w-full flex flex-col justify-between min-h-[557px]">
+                  <div
+                    className="w-full flex flex-col justify-between"
+                    style={{ minHeight: '557px' }}
+                  >
                     <div className="w-full">
                       {/* 1. Contact information */}
                       <div className="flex items-center justify-between">
