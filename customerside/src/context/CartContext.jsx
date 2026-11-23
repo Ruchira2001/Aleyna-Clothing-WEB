@@ -74,7 +74,10 @@ export const CartProvider = ({ children }) => {
           id: p._id || p.id,
           images: p.images && p.images.length 
             ? p.images.map(img => typeof img === 'string' && img.startsWith('/uploads') ? `http://localhost:5000${img}` : img)
-            : (initialProducts.find(ip => ip.code === p.code)?.images || initialProducts[0].images)
+            : (initialProducts.find(ip => ip.code === p.code)?.images || initialProducts[0].images),
+          sizeChart: p.sizeChart && typeof p.sizeChart === 'string' && p.sizeChart.startsWith('/uploads')
+            ? `http://localhost:5000${p.sizeChart}`
+            : (p.sizeChart || null)
         }));
         setProductsList(mapped);
 

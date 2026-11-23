@@ -14,7 +14,7 @@ import cropFrontImg from '../assets/black-satin-crop-front.png';
 import yellowDressImg from '../assets/5f2708abded80f0ceaf3faf5aa06391ac5f53ab0.png';
 
 export const OrderDetailPage = () => {
-  const { navigateTo, updateDeliveryTracking, updateOrderStatus, selectedOrderId, orders = [], showToast } = useAdmin();
+  const { navigateTo, updateDeliveryTracking, updateOrderStatus, selectedOrderId, orders = [], showToast, showConfirm } = useAdmin();
 
   const [orderData, setOrderData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -542,7 +542,16 @@ export const OrderDetailPage = () => {
             {/* Cancel Order */}
             <button
               type="button"
-              onClick={() => handleAtelierStatus('Cancelled')}
+              onClick={() => {
+                showConfirm({
+                  title: 'Cancel Order',
+                  message: `Are you sure you want to cancel Order #${orderData?.orderNumber || selectedOrderId || 'AL11025'}? This will mark the order as cancelled.`,
+                  confirmText: 'Yes, Cancel Order',
+                  cancelText: 'Keep Order',
+                  type: 'danger',
+                  onConfirm: () => handleAtelierStatus('Cancelled')
+                });
+              }}
               className="w-full h-[48px] rounded-[35px] bg-[#FEECEC] hover:bg-red-100 text-[#DC2626] active:scale-[0.99] text-[14px] font-medium tracking-[-0.05em] transition-all cursor-pointer"
             >
               Cancel Order
@@ -551,7 +560,16 @@ export const OrderDetailPage = () => {
             {/* Complete Order */}
             <button
               type="button"
-              onClick={() => handleAtelierStatus('Completed', 'Paid')}
+              onClick={() => {
+                showConfirm({
+                  title: 'Complete Order',
+                  message: `Are you sure you want to mark Order #${orderData?.orderNumber || selectedOrderId || 'AL11025'} as Completed? Payment will be settled as Paid.`,
+                  confirmText: 'Yes, Complete Order',
+                  cancelText: 'Cancel',
+                  type: 'success',
+                  onConfirm: () => handleAtelierStatus('Completed', 'Paid')
+                });
+              }}
               className="w-full h-[48px] rounded-[35px] bg-[#E8F8EE] hover:bg-green-100 text-[#1E9A4B] active:scale-[0.99] text-[14px] font-medium tracking-[-0.05em] transition-all cursor-pointer"
             >
               Complete Order

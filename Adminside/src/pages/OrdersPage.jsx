@@ -7,17 +7,51 @@ import {
   Eye, 
   ChevronLeft, 
   ChevronRight, 
-  ChevronDown 
+  ChevronDown,
+  Truck,
+  X
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 
 export const OrdersPage = () => {
-  const { navigateTo, orders = [], dashboardStats } = useAdmin();
+  const { navigateTo, orders = [], dashboardStats, updateDeliveryTracking, showToast } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [sortOption, setSortOption] = useState('date-desc');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(6);
+
+  // Quick delivery details modal state
+  const [activeDeliveryOrder, setActiveDeliveryOrder] = useState(null);
+  const [modalService, setModalService] = useState('FDR');
+  const [modalTrackingId, setModalTrackingId] = useState('');
+
+  const openDeliveryModal = (order, e) => {
+    if (e) e.stopPropagation();
+    setActiveDeliveryOrder(order);
+    setModalService(order.raw?.deliveryTracking?.service || 'FDR');
+    setModalTrackingId(order.raw?.deliveryTracking?.trackingId || '');
+  };
+
+  const handleDeliveryConfirm = async () => {
+    if (!activeDeliveryOrder) return;
+    const targetId = activeDeliveryOrder.id;
+    const finalTrackingId = (modalTrackingId || '').trim();
+    const finalService = (modalService || 'FDR').trim();
+    setActiveDeliveryOrder(null);
+
+    if (updateDeliveryTracking) {
+      await updateDeliveryTracking(targetId, {
+        service: finalService,
+        trackingId: finalTrackingId,
+        status: 'Shipped'
+      });
+    }
+
+    if (showToast) {
+      showToast(`Tracking ID "${finalTrackingId}" updated successfully! Order #${targetId} marked as Shipped.`, 'success');
+    }
+  };
 
   const totalOrdersCount = orders.length;
   const processingCount = orders.filter(o => o.status === 'Processing' || o.status === 'Pending').length;
@@ -279,22 +313,36 @@ export const OrdersPage = () => {
                       </span>
                     </td>
                     <td className="py-4 px-6 text-center">
-                      <span className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[12px] ${getStatusBadge(order.status)}`}>
+                      <span 
+                        onClick={(e) => openDeliveryModal(order, e)}
+                        className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[12px] font-medium cursor-pointer hover:opacity-80 transition-opacity ${getStatusBadge(order.status)}`}
+                        title="Click to update tracking & status"
+                      >
                         {order.status}
                       </span>
                     </td>
                     <td className="py-4 px-6 text-center">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigateTo('order-detail', order.id);
-                        }}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent mx-auto"
-                        title="View Order Details"
-                      >
-                        <Eye className="w-4 h-4 stroke-[1.8]" />
-                      </button>
+                      <div className="flex items-center justify-center gap-1">
+                        <button
+                          type="button"
+                          onClick={(e) => openDeliveryModal(order, e)}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent"
+                          title="Update Tracking & Delivery Details"
+                        >
+                          <Truck className="w-4 h-4 stroke-[1.8]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigateTo('order-detail', order.id);
+                          }}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-[#000000] hover:bg-neutral-100 transition-colors cursor-pointer border-none bg-transparent"
+                          title="View Order Details"
+                        >
+                          <Eye className="w-4 h-4 stroke-[1.8]" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -364,6 +412,77 @@ export const OrdersPage = () => {
           <ChevronDown className="w-4 h-4 text-[#000000] stroke-[1.8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
       </div>
+
+      {/* DELIVERY DETAILS MODAL (Image 2) */}
+      {activeDeliveryOrder && (
+        <div 
+          onClick={() => setActiveDeliveryOrder(null)}
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 select-none"
+          style={{ animation: 'confirmFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[480px] bg-white rounded-[24px] p-8 shadow-2xl border border-[#EEEEEE] flex flex-col relative"
+          >
+            <button
+              type="button"
+              onClick={() => setActiveDeliveryOrder(null)}
+              className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center absolute right-6 top-6 hover:bg-neutral-800 transition-colors cursor-pointer border-none"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-3">
+              <h3 className="text-[20px] font-semibold text-black tracking-[-0.03em] m-0">
+                Delivery Details
+              </h3>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] bg-[#E8F8EE] text-[#1E9A4B]">
+                Shipped
+              </span>
+            </div>
+            <p className="text-[13px] text-neutral-400 mt-1 mb-6">
+              {activeDeliveryOrder.date ? `Order #${activeDeliveryOrder.id} • ${activeDeliveryOrder.date}` : `Order #${activeDeliveryOrder.id}`}
+            </p>
+
+            <div className="grid grid-cols-2 gap-3 mb-6">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[12px] font-normal text-[#414143]">
+                  Delivery Service
+                </label>
+                <input
+                  type="text"
+                  value={modalService}
+                  onChange={(e) => setModalService(e.target.value)}
+                  placeholder="FDR"
+                  className="w-full h-[48px] px-5 rounded-[35px] border border-[#EEEEEE] text-[14px] text-[#111111] bg-white focus:outline-none focus:border-black"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[12px] font-normal text-[#414143]">
+                  Tracking ID
+                </label>
+                <input
+                  type="text"
+                  value={modalTrackingId}
+                  onChange={(e) => setModalTrackingId(e.target.value)}
+                  placeholder="WXhv556t"
+                  className="w-full h-[48px] px-5 rounded-[35px] border border-[#EEEEEE] text-[14px] text-[#111111] bg-white focus:outline-none focus:border-black"
+                />
+              </div>
+            </div>
+
+            {/* Confirm */}
+            <button
+              type="button"
+              onClick={handleDeliveryConfirm}
+              className="w-full h-[48px] rounded-[35px] bg-[#1B1B1B] hover:bg-black active:scale-[0.98] text-white text-[14px] font-medium tracking-[-0.05em] transition-all cursor-pointer"
+            >
+              Confirm
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

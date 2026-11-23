@@ -73,6 +73,10 @@ const productSchema = new mongoose.Schema({
   images: [{
     type: String
   }],
+  sizeChart: {
+    type: String,
+    default: null
+  },
   sizes: [{
     type: String,
     trim: true

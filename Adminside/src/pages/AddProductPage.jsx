@@ -68,8 +68,11 @@ const getContrastColor = (hexColor) => {
 };
 
 export const AddProductPage = () => {
-  const { navigateTo, addProduct, updateProduct, editingProduct, setEditingProduct, categories = [], collections = [] } = useAdmin();
-  const fileInputRef = useRef(null);
+  const { navigateTo, addProduct, updateProduct, editingProduct, setEditingProduct, categories = [], collections = [], showToast } = useAdmin();
+  const fileInputRef0 = useRef(null);
+  const fileInputRef1 = useRef(null);
+  const fileInputRef2 = useRef(null);
+  const slotRefs = [fileInputRef0, fileInputRef1, fileInputRef2];
   const initializedIdRef = useRef(null);
 
   // Form State
@@ -94,29 +97,26 @@ export const AddProductPage = () => {
   const [collection, setCollection] = useState('207 Summer Mood');
   const [tags, setTags] = useState('Western, Satin, Crops');
 
-  // Media
-  const [uploadedImage, setUploadedImage] = useState(null);
+  // Media (up to 3 images)
+  const [uploadedImages, setUploadedImages] = useState([null, null, null]);
   const [sizeChartImage, setSizeChartImage] = useState(null);
   const sizeChartInputRef = useRef(null);
 
-  // Variants state (dynamic sizes & colors with real-time editing)
+  // Variants state (single select per time + manual add via checkmark)
   const [availableSizes, setAvailableSizes] = useState(DEFAULT_SIZES);
-  const [selectedSizes, setSelectedSizes] = useState(['S']);
+  const [selectedSize, setSelectedSize] = useState(null);
   const [isAddingSize, setIsAddingSize] = useState(false);
   const [newSizeInput, setNewSizeInput] = useState('');
 
   const [availableColors, setAvailableColors] = useState(DEFAULT_COLORS);
-  const [selectedColors, setSelectedColors] = useState(['Black', 'Navy Blue']);
+  const [selectedColor, setSelectedColor] = useState(null);
   const [isAddingColor, setIsAddingColor] = useState(false);
   const [newColorName, setNewColorName] = useState('');
   const [newColorHex, setNewColorHex] = useState('#000000');
 
-  const [stockQuantities, setStockQuantities] = useState({
-    'S-Black': 5,
-    'S-Navy Blue': 5
-  });
+  const [variantList, setVariantList] = useState([]);
+  const [stockQuantities, setStockQuantities] = useState({});
   const [editingQtyKey, setEditingQtyKey] = useState(null);
-  const [deletedVariantKeys, setDeletedVariantKeys] = useState([]);
 
   useEffect(() => {
     const currentId = editingProduct ? (editingProduct._id || editingProduct.id) : null;
@@ -143,18 +143,30 @@ export const AddProductPage = () => {
       setCollection(matchedCol ? matchedCol.name : (editingProduct.collectionName || editingProduct.collection || 'New Arrivals'));
 
       setTags(Array.isArray(editingProduct.tags) ? editingProduct.tags.join(', ') : (editingProduct.tags || 'Western, Satin, Crops'));
-      const rawImg = editingProduct.image || (Array.isArray(editingProduct.images) ? editingProduct.images[0] : null);
-      setUploadedImage(rawImg ? (rawImg.startsWith('/uploads') ? `http://localhost:5000${rawImg}` : rawImg) : null);
+      const rawImgs = Array.isArray(editingProduct.images) && editingProduct.images.length > 0
+        ? editingProduct.images
+        : (editingProduct.image ? [editingProduct.image] : []);
+      
+      const mappedImgs = [
+        rawImgs[0] ? (rawImgs[0].startsWith('/uploads') ? `http://localhost:5000${rawImgs[0]}` : rawImgs[0]) : null,
+        rawImgs[1] ? (rawImgs[1].startsWith('/uploads') ? `http://localhost:5000${rawImgs[1]}` : rawImgs[1]) : null,
+        rawImgs[2] ? (rawImgs[2].startsWith('/uploads') ? `http://localhost:5000${rawImgs[2]}` : rawImgs[2]) : null,
+      ];
+      setUploadedImages(mappedImgs);
       const rawSizeChart = editingProduct.sizeChart || null;
       setSizeChartImage(rawSizeChart ? (rawSizeChart.startsWith('/uploads') ? `http://localhost:5000${rawSizeChart}` : rawSizeChart) : null);
 
-      if (Array.isArray(editingProduct.sizes) && editingProduct.sizes.length) {
-        setSelectedSizes(editingProduct.sizes);
-        setAvailableSizes(prev => Array.from(new Set([...prev, ...editingProduct.sizes])));
+      const loadedSizes = Array.isArray(editingProduct.sizes) ? editingProduct.sizes : [];
+      const loadedColors = Array.isArray(editingProduct.colors) 
+        ? editingProduct.colors.map(c => typeof c === 'object' ? c.name : c) 
+        : [];
+
+      if (loadedSizes.length) {
+        setSelectedSize(loadedSizes[0]);
+        setAvailableSizes(prev => Array.from(new Set([...prev, ...loadedSizes])));
       }
-      if (Array.isArray(editingProduct.colors) && editingProduct.colors.length) {
-        const colorNames = editingProduct.colors.map(c => typeof c === 'object' ? c.name : c);
-        setSelectedColors(colorNames);
+      if (loadedColors.length) {
+        setSelectedColor(loadedColors[0]);
         setAvailableColors(prev => {
           const map = new Map();
           prev.forEach(c => map.set(c.name.toLowerCase(), c));
@@ -170,34 +182,26 @@ export const AddProductPage = () => {
           return Array.from(map.values());
         });
       }
+
+      const loadedVariants = [];
       if (editingProduct.stockQuantities && Object.keys(editingProduct.stockQuantities).length) {
         setStockQuantities(editingProduct.stockQuantities);
-        // Identify any variants previously deleted:
-        const existingKeys = Object.keys(editingProduct.stockQuantities);
-        const deleted = [];
-        const loadedSizes = Array.isArray(editingProduct.sizes) ? editingProduct.sizes : [];
-        const loadedColors = Array.isArray(editingProduct.colors) 
-          ? editingProduct.colors.map(c => typeof c === 'object' ? c.name : c) 
-          : [];
-
+        Object.keys(editingProduct.stockQuantities).forEach(k => {
+          const parts = k.split('-');
+          if (parts.length >= 2) {
+            loadedVariants.push({ size: parts[0], color: parts.slice(1).join('-'), key: k });
+          } else {
+            loadedVariants.push({ size: k, color: 'Default', key: k });
+          }
+        });
+      } else if (loadedSizes.length && loadedColors.length) {
         loadedSizes.forEach(sz => {
           loadedColors.forEach(col => {
-            const k = `${sz}-${col}`;
-            const exists = existingKeys.some(ek => 
-              ek.toLowerCase() === k.toLowerCase() ||
-              ek.toLowerCase() === `${col}-${sz}`.toLowerCase() ||
-              ek.toLowerCase() === `${sz}_${col}`.toLowerCase() ||
-              ek.toLowerCase() === `${col}_${sz}`.toLowerCase()
-            );
-            if (!exists) {
-              deleted.push(k);
-            }
+            loadedVariants.push({ size: sz, color: col, key: `${sz}-${col}` });
           });
         });
-        setDeletedVariantKeys(deleted);
-      } else {
-        setDeletedVariantKeys([]);
       }
+      setVariantList(loadedVariants);
     } else if (!editingProduct && initializedIdRef.current !== 'new') {
       initializedIdRef.current = 'new';
       setTitle('');
@@ -205,29 +209,38 @@ export const AddProductPage = () => {
       setPrice('');
       setCost('');
       setDiscount('');
-      setUploadedImage(null);
+      setUploadedImages([null, null, null]);
       setSizeChartImage(null);
-      setSelectedSizes(['S']);
-      setSelectedColors(['Black', 'Navy Blue']);
+      setSelectedSize(null);
+      setSelectedColor(null);
       setAvailableSizes(DEFAULT_SIZES);
       setAvailableColors(DEFAULT_COLORS);
-      setStockQuantities({
-        'S-Black': 5,
-        'S-Navy Blue': 5
-      });
-      setDeletedVariantKeys([]);
+      setVariantList([]);
+      setStockQuantities({});
     }
   }, [editingProduct, categories, collections]);
 
-  const handleImageChange = (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        setUploadedImage(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
+  const handleSlotImageChange = (index, file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setUploadedImages((prev) => {
+        const next = [...prev];
+        next[index] = reader.result;
+        return next;
+      });
+      if (showToast) showToast(`Image ${index + 1} uploaded successfully!`, 'success');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveSlotImage = (index) => {
+    setUploadedImages((prev) => {
+      const next = [...prev];
+      next[index] = null;
+      return next;
+    });
+    if (showToast) showToast(`Image ${index + 1} removed.`, 'info');
   };
 
   const handleSizeChartChange = (e) => {
@@ -241,34 +254,25 @@ export const AddProductPage = () => {
     }
   };
 
-  // Size & Color manipulation handlers
+  // Size & Color manipulation handlers (Single Select)
   const handleAddSize = () => {
     const trimmed = newSizeInput.trim().toUpperCase();
     if (!trimmed) return;
     if (!availableSizes.includes(trimmed)) {
       setAvailableSizes((prev) => [...prev, trimmed]);
     }
-    if (!selectedSizes.includes(trimmed)) {
-      setSelectedSizes((prev) => [...prev, trimmed]);
-    }
+    setSelectedSize(trimmed);
     setNewSizeInput('');
     setIsAddingSize(false);
-  };
-
-  const toggleSize = (sz) => {
-    setSelectedSizes((prev) => {
-      const willSelect = !prev.includes(sz);
-      if (willSelect) {
-        setDeletedVariantKeys((dKeys) => dKeys.filter((k) => !k.startsWith(`${sz}-`)));
-      }
-      return willSelect ? [...prev, sz] : prev.filter((s) => s !== sz);
-    });
+    if (showToast) showToast(`Size "${trimmed}" added and selected.`, 'success');
   };
 
   const removeCustomSize = (e, sz) => {
     e.stopPropagation();
     setAvailableSizes((prev) => prev.filter((s) => s !== sz));
-    setSelectedSizes((prev) => prev.filter((s) => s !== sz));
+    if (selectedSize === sz) {
+      setSelectedSize(availableSizes.find(s => s !== sz) || 'S');
+    }
   };
 
   const handleColorNameChange = (name) => {
@@ -290,81 +294,61 @@ export const AddProductPage = () => {
     if (!existing) {
       setAvailableColors((prev) => [...prev, { name: formattedName, hex: newColorHex || '#000000' }]);
     }
-    if (!selectedColors.some(c => c.toLowerCase() === formattedName.toLowerCase())) {
-      setSelectedColors((prev) => [...prev, formattedName]);
-    }
+    setSelectedColor(formattedName);
     setNewColorName('');
     setNewColorHex('#000000');
     setIsAddingColor(false);
-  };
-
-  const toggleColor = (colorName) => {
-    setSelectedColors((prev) => {
-      const willSelect = !prev.includes(colorName);
-      if (willSelect) {
-        setDeletedVariantKeys((dKeys) => dKeys.filter((k) => !k.endsWith(`-${colorName}`)));
-      }
-      return willSelect ? [...prev, colorName] : prev.filter((c) => c !== colorName);
-    });
+    if (showToast) showToast(`Color "${formattedName}" added and selected.`, 'success');
   };
 
   const removeCustomColor = (e, colorName) => {
     e.stopPropagation();
     setAvailableColors((prev) => prev.filter((c) => c.name !== colorName));
-    setSelectedColors((prev) => prev.filter((c) => c !== colorName));
+    if (selectedColor === colorName) {
+      setSelectedColor(availableColors.find(c => c.name !== colorName)?.name || 'Black');
+    }
   };
 
-  // Delete single variant row in real-time
-  const handleDeleteVariant = (keyToDelete) => {
-    const updatedDeleted = [...deletedVariantKeys, keyToDelete];
-    setDeletedVariantKeys(updatedDeleted);
+  // Add a specific variant when clicking the checkmark ("correct mark")
+  const handleAddVariant = () => {
+    if (!selectedSize) {
+      if (showToast) showToast('Please select a size first.', 'error');
+      return;
+    }
+    if (!selectedColor) {
+      if (showToast) showToast('Please select a color first.', 'error');
+      return;
+    }
 
+    const key = `${selectedSize}-${selectedColor}`;
+    const exists = variantList.some((v) => v.key.toLowerCase() === key.toLowerCase());
+
+    if (exists) {
+      if (showToast) showToast(`Variant "${selectedSize} - ${selectedColor}" is already in the list!`, 'info');
+      return;
+    }
+
+    setVariantList((prev) => [...prev, { size: selectedSize, color: selectedColor, key }]);
+    setStockQuantities((prev) => ({
+      ...prev,
+      [key]: prev[key] !== undefined ? prev[key] : 5
+    }));
+
+    if (showToast) {
+      showToast(`Added variant: Size ${selectedSize} • Color ${selectedColor}`, 'success');
+    }
+  };
+
+  // Delete single variant row from the list
+  const handleDeleteVariant = (keyToDelete) => {
+    setVariantList((prev) => prev.filter((v) => v.key !== keyToDelete));
     setStockQuantities((prev) => {
       const next = { ...prev };
       delete next[keyToDelete];
       return next;
     });
-
-    // Check remaining variant combinations after this deletion
-    const remaining = variantCombinations.filter((v) => v.key !== keyToDelete);
-    const remainingSizes = Array.from(new Set(remaining.map((v) => v.size).filter((s) => s && s !== 'Standard')));
-    const remainingColors = Array.from(new Set(remaining.map((v) => v.color).filter((c) => c && c !== 'Standard')));
-
-    // If a size has no remaining variant rows at all, unselect it in real-time
-    setSelectedSizes((prev) => prev.filter((s) => remainingSizes.includes(s)));
-    // If a color has no remaining variant rows at all, unselect it in real-time
-    setSelectedColors((prev) => prev.filter((c) => remainingColors.includes(c)));
+    if (showToast) showToast('Variant removed from list.', 'info');
   };
-
-  // Real-time dynamic variant combinations matrix (excluding deleted rows)
-  const variantCombinations = React.useMemo(() => {
-    const list = [];
-    if (selectedSizes.length > 0 && selectedColors.length > 0) {
-      for (const sz of selectedSizes) {
-        for (const col of selectedColors) {
-          const key = `${sz}-${col}`;
-          if (!deletedVariantKeys.includes(key)) {
-            list.push({ size: sz, color: col, key });
-          }
-        }
-      }
-    } else if (selectedSizes.length > 0) {
-      for (const sz of selectedSizes) {
-        const key = `${sz}-Standard`;
-        if (!deletedVariantKeys.includes(key)) {
-          list.push({ size: sz, color: 'Standard', key });
-        }
-      }
-    } else if (selectedColors.length > 0) {
-      for (const col of selectedColors) {
-        const key = `Standard-${col}`;
-        if (!deletedVariantKeys.includes(key)) {
-          list.push({ size: 'Standard', color: col, key });
-        }
-      }
-    }
-    return list;
-  }, [selectedSizes, selectedColors, deletedVariantKeys]);
 
   const updateQuantity = (key, delta) => {
     setStockQuantities((prev) => {
@@ -387,6 +371,11 @@ export const AddProductPage = () => {
   const handleSaveProduct = async (e) => {
     e.preventDefault();
     if (!title.trim()) {
+      if (showToast) showToast('Please enter a product title.', 'error');
+      return;
+    }
+    if (variantList.length === 0) {
+      if (showToast) showToast('Please add at least one product variant (size & color) before saving.', 'error');
       return;
     }
     const numericPrice = price ? (typeof price === 'string' ? parseFloat(price.replace(/[^0-9.]/g, '')) || 0 : price) : 0;
@@ -395,19 +384,25 @@ export const AddProductPage = () => {
 
     // Real-time active inventory mapping
     const activeStock = {};
-    variantCombinations.forEach((v) => {
+    variantList.forEach((v) => {
       activeStock[v.key] = stockQuantities[v.key] !== undefined ? Number(stockQuantities[v.key]) : 5;
     });
     const totalInventory = Object.values(activeStock).reduce((acc, curr) => acc + Number(curr || 0), 0) || 12;
 
-    const cleanImage = uploadedImage ? (uploadedImage.startsWith('http://localhost:5000/uploads') ? uploadedImage.replace('http://localhost:5000', '') : uploadedImage) : null;
+    const cleanImages = uploadedImages
+      .filter(Boolean)
+      .map(img => img.startsWith('http://localhost:5000/uploads') ? img.replace('http://localhost:5000', '') : img);
+    const primaryImage = cleanImages[0] || null;
+    const cleanSizeChart = sizeChartImage 
+      ? (sizeChartImage.startsWith('http://localhost:5000/uploads') ? sizeChartImage.replace('http://localhost:5000', '') : sizeChartImage) 
+      : null;
 
     // Derive only the true active sizes and colors that exist in the non-deleted variant rows
-    const activeSizes = Array.from(new Set(variantCombinations.map((v) => v.size).filter((s) => s && s !== 'Standard')));
-    const activeColorNames = Array.from(new Set(variantCombinations.map((v) => v.color).filter((c) => c && c !== 'Standard')));
+    const activeSizes = Array.from(new Set(variantList.map((v) => v.size).filter((s) => s && s !== 'Standard')));
+    const activeColorNames = Array.from(new Set(variantList.map((v) => v.color).filter((c) => c && c !== 'Standard')));
 
-    const finalSizes = activeSizes.length > 0 ? activeSizes : (variantCombinations.length === 0 ? [] : selectedSizes);
-    const finalColorNames = activeColorNames.length > 0 ? activeColorNames : (variantCombinations.length === 0 ? [] : selectedColors);
+    const finalSizes = activeSizes.length > 0 ? activeSizes : (selectedSize ? [selectedSize] : ['S']);
+    const finalColorNames = activeColorNames.length > 0 ? activeColorNames : (selectedColor ? [selectedColor] : ['Black']);
 
     const formattedColors = finalColorNames.map((cName) => {
       const match = availableColors.find(
@@ -448,9 +443,9 @@ export const AddProductPage = () => {
       collection,
       collectionName: collection,
       tags,
-      image: cleanImage,
-      images: cleanImage ? [cleanImage] : [],
-      sizeChart: sizeChartImage,
+      image: primaryImage,
+      images: cleanImages,
+      sizeChart: cleanSizeChart,
       sizes: finalSizes,
       colors: formattedColors,
       stockQuantities: activeStock,
@@ -553,56 +548,121 @@ export const AddProductPage = () => {
 
           <div className="w-full border-t border-[#ECECEC]" />
 
-          {/* SECTION: Media */}
+          {/* SECTION: Media (3 Images) */}
           <div className="flex flex-col gap-4">
-            <h2 className="text-[24px] font-medium text-[#000000] tracking-[-0.05em] leading-tight m-0">
-              Media
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[24px] font-medium text-[#000000] tracking-[-0.05em] leading-tight m-0">
+                  Media
+                </h2>
+                <p className="text-[13px] text-[#7F7E83] m-0 mt-0.5">
+                  Add 3 product images: Front/Main view, Side angle, and Back/Detail view
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[12px] font-medium text-neutral-600 bg-[#F4F4F4] px-3 py-1 rounded-full border border-[#EEEEEE]">
+                  {uploadedImages.filter(Boolean).length}/3 Images
+                </span>
+              </div>
+            </div>
 
-            <div 
-              onClick={() => fileInputRef.current?.click()}
-              className="w-full h-[196px] rounded-[21px] border border-dashed border-[#EEEEEE] bg-[#FAFAFA]/70 hover:bg-[#F5F5F5] transition-colors flex flex-col items-center justify-center p-6 cursor-pointer relative overflow-hidden group"
-            >
-              <input 
-                ref={fileInputRef}
-                type="file" 
-                accept="image/png, image/jpeg" 
-                className="hidden" 
-                onChange={handleImageChange}
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {[
+                { title: 'Main View', desc: 'Front / Cover image', badge: 'Primary' },
+                { title: 'Side View', desc: 'Side angle view', badge: 'Angle' },
+                { title: 'Back View', desc: 'Back / Details view', badge: 'Back' }
+              ].map((slot, idx) => {
+                const img = uploadedImages[idx];
+                const inputRef = slotRefs[idx];
 
-              {uploadedImage ? (
-                <div className="relative w-full h-full flex items-center justify-center">
-                  <img 
-                    src={uploadedImage} 
-                    alt="Uploaded Product" 
-                    className="max-h-full max-w-full object-contain"
-                  />
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setUploadedImage(null);
-                    }}
-                    className="absolute top-2 right-2 p-1.5 rounded-full bg-black/70 text-white hover:bg-black transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center gap-2 text-center pointer-events-none">
-                  <Upload className="w-6 h-6 text-[#111111] stroke-[1.8] mb-1" />
-                  <span className="text-[16px] font-normal text-[#000000] tracking-[-0.05em]">
-                    Chose a file or drag and drop it here
-                  </span>
-                  <span className="text-[14px] font-normal text-[#7F7E83] tracking-[-0.05em]">
-                    JPG or PNG formats, up to 5MB
-                  </span>
-                  <span className="text-[14px] font-normal text-[#000000] tracking-[-0.05em] underline mt-1">
-                    Browse Files
-                  </span>
-                </div>
-              )}
+                return (
+                  <div key={idx} className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between text-[13px]">
+                      <span className="font-medium text-[#111111]">
+                        {slot.title}
+                      </span>
+                      <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
+                        idx === 0 
+                          ? 'bg-black text-white' 
+                          : 'bg-[#F0F0F0] text-[#555555]'
+                      }`}>
+                        {slot.badge}
+                      </span>
+                    </div>
+
+                    <div
+                      onClick={() => {
+                        if (!img) inputRef.current?.click();
+                      }}
+                      className={`w-full h-[210px] rounded-[18px] border transition-all flex flex-col items-center justify-center relative overflow-hidden group ${
+                        img 
+                          ? 'border-[#ECECEC] bg-[#FDFDFD]' 
+                          : 'border-dashed border-[#D1D1D1] bg-[#FAFAFA]/70 hover:bg-[#F5F5F5] hover:border-black cursor-pointer'
+                      }`}
+                    >
+                      <input
+                        ref={inputRef}
+                        type="file"
+                        accept="image/png, image/jpeg, image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleSlotImageChange(idx, file);
+                        }}
+                      />
+
+                      {img ? (
+                        <div className="relative w-full h-full flex items-center justify-center p-3 bg-[#FAFAFA]">
+                          <img
+                            src={img}
+                            alt={`Product image ${idx + 1}`}
+                            className="max-h-full max-w-full object-contain rounded-[10px]"
+                          />
+                          <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 opacity-90 group-hover:opacity-100 transition-opacity">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                inputRef.current?.click();
+                              }}
+                              className="px-2.5 py-1 rounded-full bg-black/80 hover:bg-black text-white text-[11px] font-medium cursor-pointer shadow-xs transition-colors"
+                              title="Replace this image"
+                            >
+                              Change
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRemoveSlotImage(idx);
+                              }}
+                              className="w-7 h-7 rounded-full bg-red-600/90 hover:bg-red-600 text-white flex items-center justify-center cursor-pointer shadow-xs transition-colors"
+                              title="Remove image"
+                            >
+                              <X className="w-3.5 h-3.5 stroke-[2.5]" />
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center gap-1.5 p-4 text-center pointer-events-none">
+                          <div className="w-9 h-9 rounded-full bg-white border border-[#E5E5E5] flex items-center justify-center shadow-2xs mb-0.5">
+                            <Upload className="w-4 h-4 text-[#111111] stroke-[2]" />
+                          </div>
+                          <span className="text-[13px] font-medium text-[#111111]">
+                            Upload {slot.title}
+                          </span>
+                          <span className="text-[11px] text-[#7F7E83]">
+                            {slot.desc}
+                          </span>
+                          <span className="text-[12px] font-medium text-black underline mt-0.5">
+                            Browse
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -774,16 +834,16 @@ export const AddProductPage = () => {
                 </span>
                 <div className="flex flex-wrap items-center gap-2.5">
                   {availableSizes.map((sz) => {
-                    const isSelected = selectedSizes.includes(sz);
+                    const isSelected = selectedSize === sz;
                     const isCustom = !DEFAULT_SIZES.includes(sz);
                     return (
                       <div key={sz} className="relative group">
                         <button
                           type="button"
-                          onClick={() => toggleSize(sz)}
-                          className={`min-w-9 h-9 px-3 rounded-full flex items-center justify-center text-[14px] font-normal transition-all cursor-pointer border ${
+                          onClick={() => setSelectedSize((prev) => (prev === sz ? null : sz))}
+                          className={`min-w-9 h-9 px-3.5 rounded-full flex items-center justify-center text-[14px] font-normal transition-all cursor-pointer border ${
                             isSelected 
-                              ? 'bg-black text-white border-black shadow-xs' 
+                              ? 'bg-black text-white border-black shadow-xs ring-2 ring-black ring-offset-2 font-medium' 
                               : 'bg-white text-black border-[#EEEEEE] hover:border-black'
                           }`}
                         >
@@ -857,7 +917,7 @@ export const AddProductPage = () => {
                 </span>
                 <div className="flex flex-wrap items-center gap-2.5">
                   {availableColors.map((col) => {
-                    const isSelected = selectedColors.includes(col.name);
+                    const isSelected = selectedColor === col.name;
                     const textColor = isSelected ? getContrastColor(col.hex) : '#111111';
                     const isLight = isSelected ? textColor === '#111111' : false;
                     const isCustom = !DEFAULT_COLORS.some(dc => dc.name === col.name);
@@ -866,7 +926,7 @@ export const AddProductPage = () => {
                       <div key={col.name} className="relative group">
                         <button
                           type="button"
-                          onClick={() => toggleColor(col.name)}
+                          onClick={() => setSelectedColor((prev) => (prev === col.name ? null : col.name))}
                           className={`h-9 px-4 rounded-[42px] text-[14px] flex items-center gap-2 cursor-pointer transition-all border ${
                             isSelected
                               ? 'ring-2 ring-black ring-offset-2 font-medium shadow-xs'
@@ -876,7 +936,7 @@ export const AddProductPage = () => {
                             backgroundColor: isSelected ? col.hex : '#FFFFFF',
                             color: textColor
                           }}
-                          title={`${col.name} (${isSelected ? 'Selected - Click to unselect' : 'Click to select'})`}
+                          title={`${col.name} (${isSelected ? 'Selected - Click to deselect' : 'Click to select'})`}
                         >
                           <span
                             className="w-2.5 h-2.5 rounded-full shrink-0 border"
@@ -960,8 +1020,9 @@ export const AddProductPage = () => {
 
                   <button
                     type="button"
-                    className="w-9 h-9 rounded-full bg-black text-white flex items-center justify-center shrink-0 shadow-xs"
-                    title="Variants configured"
+                    onClick={handleAddVariant}
+                    className="w-9 h-9 rounded-full bg-black text-white hover:bg-neutral-800 active:scale-95 flex items-center justify-center shrink-0 shadow-xs cursor-pointer transition-all"
+                    title={selectedSize && selectedColor ? `Add variant: Size ${selectedSize} • Color ${selectedColor}` : 'Select a size and color, then click to add'}
                   >
                     <Check className="w-4 h-4 stroke-[2.5]" />
                   </button>
@@ -992,25 +1053,19 @@ export const AddProductPage = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#ECECEC] bg-white">
-                  {variantCombinations.length === 0 ? (
+                  {variantList.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="py-10 text-center text-[14px] text-[#7F7E83]">
                         <div className="flex flex-col items-center justify-center gap-2">
-                          <span>No variants selected or all rows were deleted.</span>
-                          {deletedVariantKeys.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => setDeletedVariantKeys([])}
-                              className="text-[13px] font-medium text-black underline hover:text-neutral-600 cursor-pointer border-none bg-transparent"
-                            >
-                              Restore deleted rows ({deletedVariantKeys.length})
-                            </button>
-                          )}
+                          <span>No variants added yet.</span>
+                          <span className="text-[12px] text-neutral-400">
+                            Select a size and color above, then click the checkmark button (✓) to add.
+                          </span>
                         </div>
                       </td>
                     </tr>
                   ) : (
-                    variantCombinations.map((v) => {
+                    variantList.map((v) => {
                       const rowKey = v.key;
                       const qty = stockQuantities[rowKey] !== undefined ? stockQuantities[rowKey] : 5;
                       const matchedCol = availableColors.find(
@@ -1105,18 +1160,6 @@ export const AddProductPage = () => {
                   )}
                 </tbody>
               </table>
-              {deletedVariantKeys.length > 0 && variantCombinations.length > 0 && (
-                <div className="py-2.5 px-8 bg-[#FAFAFA] border-t border-[#ECECEC] flex items-center justify-between text-[12px] text-[#7F7E83]">
-                  <span>{deletedVariantKeys.length} variant row(s) deleted</span>
-                  <button
-                    type="button"
-                    onClick={() => setDeletedVariantKeys([])}
-                    className="font-medium text-black hover:underline cursor-pointer border-none bg-transparent p-0"
-                  >
-                    Restore all deleted rows
-                  </button>
-                </div>
-              )}
             </div>
           </div>
 

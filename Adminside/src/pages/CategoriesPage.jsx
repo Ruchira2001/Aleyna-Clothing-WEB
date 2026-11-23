@@ -21,7 +21,7 @@ import imgShorts from '../assets/d5173723af181338cd32456aa5ed6c9d81ca8177.png';
 import imgSkirts from '../assets/adfd034fbf26ab4c252909694d39d359abd861fd.png';
 
 export const CategoriesPage = () => {
-  const { navigateTo, categories = [], deleteCategory, setEditingCategory } = useAdmin();
+  const { navigateTo, categories = [], deleteCategory, setEditingCategory, showConfirm } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [sortOption, setSortOption] = useState('name-asc');
@@ -255,10 +255,17 @@ export const CategoriesPage = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={async () => {
-                              if (window.confirm(`Delete category "${cat.name}"?`)) {
-                                await deleteCategory(cat.id);
-                              }
+                            onClick={() => {
+                              showConfirm({
+                                title: 'Delete Category',
+                                message: `Are you sure you want to delete category "${cat.name}"? This action cannot be undone.`,
+                                confirmText: 'Delete',
+                                cancelText: 'Cancel',
+                                type: 'danger',
+                                onConfirm: async () => {
+                                  await deleteCategory(cat.id);
+                                }
+                              });
                             }}
                             className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer border-none bg-transparent"
                             title="Delete Category"

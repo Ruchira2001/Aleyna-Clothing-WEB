@@ -232,6 +232,7 @@ exports.createProduct = async (req, res, next) => {
       status: status || 'Published',
       inventory: inventory ? (typeof inventory === 'number' ? inventory : parseInt(inventory, 10) || 12) : 12,
       images: Array.isArray(images) && images.length ? images : (req.body.image ? [req.body.image] : []),
+      sizeChart: req.body.sizeChart || null,
       sizes: Array.isArray(sizes) && sizes.length ? sizes : ['S', 'M', 'L'],
       colors: processedColors,
       stockQuantities: stockQuantities || {},
@@ -317,7 +318,9 @@ exports.updateProduct = async (req, res, next) => {
     if (updateData.collection && !updateData.collectionName) {
       updateData.collectionName = updateData.collection;
     }
-    if (updateData.image) {
+    if (Array.isArray(updateData.images) && updateData.images.length > 0) {
+      // keep full images array (e.g. 3 images)
+    } else if (updateData.image) {
       updateData.images = [updateData.image];
     }
     if (typeof updateData.tags === 'string') {

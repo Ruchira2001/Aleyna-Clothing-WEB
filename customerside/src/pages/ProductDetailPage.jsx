@@ -80,6 +80,11 @@ export const ProductDetailPage = () => {
   const [mobileRelatedPage, setMobileRelatedPage] = useState(0);
   const [showSizeChart, setShowSizeChart] = useState(false);
 
+  const rawSizeChart = product?.sizeChart || product?.details?.sizeChart;
+  const sizeChartUrl = rawSizeChart 
+    ? (typeof rawSizeChart === 'string' && rawSizeChart.startsWith('/uploads') ? `http://localhost:5000${rawSizeChart}` : rawSizeChart)
+    : null;
+
   // Helper to determine exact stock for any size + color combination
   const getVariantStock = (size, color) => {
     if (!product) return 0;
@@ -392,22 +397,31 @@ export const ProductDetailPage = () => {
                 
                 {/* Size Container */}
                 <div>
-                  <span 
-                    style={{
-                      minWidth: '124px',
-                      height: '19px',
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 400,
-                      fontSize: '16px',
-                      lineHeight: '100%',
-                      letterSpacing: '-0.02em',
-                      color: '#000000',
-                      display: 'block',
-                      marginBottom: '8px'
-                    }}
-                  >
-                    Size: {selectedSize}
-                  </span>
+                  <div className="flex items-center gap-8 mb-[8px]">
+                    <span 
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 400,
+                        fontSize: '16px',
+                        lineHeight: '100%',
+                        letterSpacing: '-0.02em',
+                        color: '#000000',
+                      }}
+                    >
+                      Size: {selectedSize}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowSizeChart(true)}
+                      className="cursor-pointer underline text-black font-normal p-0 bg-transparent border-none text-[12px] hover:opacity-70 transition-opacity"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        letterSpacing: '-0.02em'
+                      }}
+                    >
+                      Size Chart
+                    </button>
+                  </div>
 
                   <div 
                     className="flex items-center flex-wrap gap-2"
@@ -549,21 +563,18 @@ export const ProductDetailPage = () => {
                 </div>
               </div>
 
-              {/* Real-time stock status badge */}
-              <div className="mt-4 flex items-center gap-2">
-                <span className={`w-2 h-2 rounded-full shrink-0 ${isCurrentVariantInStock ? 'bg-emerald-600' : 'bg-red-500'}`} />
-                <span 
-                  className="text-[13px] font-normal"
-                  style={{
-                    fontFamily: "'Inter', sans-serif",
-                    color: isCurrentVariantInStock ? '#166534' : '#DC2626'
-                  }}
-                >
-                  {isCurrentVariantInStock 
-                    ? `In Stock (${currentVariantStock} unit${currentVariantStock === 1 ? '' : 's'} available)` 
-                    : 'Out of stock for this variant'}
-                </span>
-              </div>
+              {/* Out of stock warning (in-stock text removed per user request) */}
+              {!isCurrentVariantInStock && (
+                <div className="mt-4 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full shrink-0 bg-red-500" />
+                  <span 
+                    className="text-[13px] font-normal text-red-600"
+                    style={{ fontFamily: "'Inter', sans-serif" }}
+                  >
+                    Out of stock for this variant
+                  </span>
+                </div>
+              )}
 
               {/* Buttons Row: Add to cart button + Wishlist button */}
               <div className="mt-[20px] flex items-center gap-[12px]">
@@ -1045,21 +1056,18 @@ export const ProductDetailPage = () => {
           </div>
         </div>
 
-        {/* Real-time stock status badge */}
-        <div className="mt-3 px-3.5 sm:px-4 flex items-center gap-2">
-          <span className={`w-2 h-2 rounded-full shrink-0 ${isCurrentVariantInStock ? 'bg-emerald-600' : 'bg-red-500'}`} />
-          <span 
-            className="text-[12px] font-normal"
-            style={{
-              fontFamily: "'Inter', sans-serif",
-              color: isCurrentVariantInStock ? '#166534' : '#DC2626'
-            }}
-          >
-            {isCurrentVariantInStock 
-              ? `In Stock (${currentVariantStock} unit${currentVariantStock === 1 ? '' : 's'} available)` 
-              : 'Out of stock for this variant'}
-          </span>
-        </div>
+        {/* Out of stock warning (in-stock text removed per user request) */}
+        {!isCurrentVariantInStock && (
+          <div className="mt-3 px-3.5 sm:px-4 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full shrink-0 bg-red-500" />
+            <span 
+              className="text-[12px] font-normal text-red-600"
+              style={{ fontFamily: "'Inter', sans-serif" }}
+            >
+              Out of stock for this variant
+            </span>
+          </div>
+        )}
 
         {/* Buttons Row: Add to Cart + Heart Box */}
         <div className="mt-4 px-3.5 sm:px-4 flex items-center gap-3">
@@ -1266,40 +1274,71 @@ export const ProductDetailPage = () => {
             </button>
           </div>
         </div>
-
-        {/* Size Chart Modal */}
-        {showSizeChart && (
-          <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-            <div className="bg-white p-5 w-full max-w-xs relative shadow-xl">
-              <div className="flex items-center justify-between pb-3 border-b border-[#ECECEC]">
-                <h3 className="text-[14px] font-normal text-black m-0">Size Chart</h3>
-                <button
-                  onClick={() => setShowSizeChart(false)}
-                  className="text-black p-1 cursor-pointer bg-transparent border-none"
-                  aria-label="Close size chart"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <table className="w-full mt-4 text-[11px] text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-neutral-200 text-neutral-500">
-                    <th className="py-1.5 font-normal">Size</th>
-                    <th className="py-1.5 font-normal">Bust</th>
-                    <th className="py-1.5 font-normal">Waist</th>
-                    <th className="py-1.5 font-normal">Hips</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100 text-black">
-                  <tr><td className="py-2 font-medium">S</td><td>32 - 34"</td><td>25 - 27"</td><td>35 - 37"</td></tr>
-                  <tr><td className="py-2 font-medium">M</td><td>34 - 36"</td><td>27 - 29"</td><td>37 - 39"</td></tr>
-                  <tr><td className="py-2 font-medium">L</td><td>36 - 38"</td><td>29 - 31"</td><td>39 - 41"</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Global Size Chart Modal (Rendered outside md:hidden for both PC and Mobile) */}
+      {showSizeChart && (
+        <div 
+          onClick={() => setShowSizeChart(false)}
+          className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-[20px] p-6 w-full max-w-lg relative shadow-2xl border border-[#ECECEC] max-h-[90vh] flex flex-col"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-[#ECECEC] shrink-0">
+              <h3 className="text-[16px] font-medium text-black m-0 tracking-tight">
+                Size Guide & Chart
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowSizeChart(false)}
+                className="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center text-black cursor-pointer bg-transparent border-none transition-colors"
+                aria-label="Close size chart"
+              >
+                <X className="w-5 h-5 stroke-[1.8]" />
+              </button>
+            </div>
+
+            {sizeChartUrl ? (
+              <div className="mt-4 flex flex-col items-center justify-center overflow-auto flex-1">
+                <div className="w-full rounded-[14px] overflow-hidden bg-[#FAFAFA] border border-[#EEEEEE] flex items-center justify-center p-2">
+                  <img
+                    src={sizeChartUrl}
+                    alt={`${product.name || 'Product'} Size Chart`}
+                    className="w-full h-auto max-h-[60vh] object-contain"
+                  />
+                </div>
+                <span className="text-[12px] text-neutral-400 mt-2.5">
+                  Official size guide for {product.name || 'this product'}
+                </span>
+              </div>
+            ) : (
+              <div className="mt-4 overflow-auto flex-1">
+                <p className="text-[13px] text-neutral-500 mb-3">
+                  Standard garment measurements (in inches):
+                </p>
+                <table className="w-full text-[13px] text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-neutral-200 text-neutral-500">
+                      <th className="py-2.5 font-medium">Size</th>
+                      <th className="py-2.5 font-medium">Bust</th>
+                      <th className="py-2.5 font-medium">Waist</th>
+                      <th className="py-2.5 font-medium">Hips</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100 text-black">
+                    <tr><td className="py-3 font-semibold">S</td><td>32 - 34"</td><td>25 - 27"</td><td>35 - 37"</td></tr>
+                    <tr><td className="py-3 font-semibold">M</td><td>34 - 36"</td><td>27 - 29"</td><td>37 - 39"</td></tr>
+                    <tr><td className="py-3 font-semibold">L</td><td>36 - 38"</td><td>29 - 31"</td><td>39 - 41"</td></tr>
+                    <tr><td className="py-3 font-semibold">XL</td><td>38 - 40"</td><td>31 - 33"</td><td>41 - 43"</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

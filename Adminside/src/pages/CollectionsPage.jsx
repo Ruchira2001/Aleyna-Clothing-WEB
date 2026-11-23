@@ -19,7 +19,7 @@ import imgSummer from '../assets/hero section bckground image.jpg';
 import imgEssentials from '../assets/b225eb4e59f8ea30bf0f314b7f77e992f1771f5b.png';
 
 export const CollectionsPage = () => {
-  const { navigateTo, collections = [], deleteCollection, setEditingCollection } = useAdmin();
+  const { navigateTo, collections = [], deleteCollection, setEditingCollection, showConfirm } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [sortOption, setSortOption] = useState('name-asc');
@@ -257,10 +257,17 @@ export const CollectionsPage = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={async () => {
-                              if (window.confirm(`Delete collection "${col.name}"?`)) {
-                                await deleteCollection(col.id);
-                              }
+                            onClick={() => {
+                              showConfirm({
+                                title: 'Delete Collection',
+                                message: `Are you sure you want to delete collection "${col.name}"? This action cannot be undone.`,
+                                confirmText: 'Delete',
+                                cancelText: 'Cancel',
+                                type: 'danger',
+                                onConfirm: async () => {
+                                  await deleteCollection(col.id);
+                                }
+                              });
                             }}
                             className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer border-none bg-transparent"
                             title="Delete Collection"

@@ -379,6 +379,36 @@ export const AdminProvider = ({ children }) => {
     setToast(null);
   }, []);
 
+  // Universal Confirmation Modal State
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    confirmText: 'Confirm',
+    cancelText: 'Cancel',
+    type: 'danger',
+    onConfirm: () => {}
+  });
+
+  const showConfirm = useCallback(({ title, message, confirmText = 'Confirm', cancelText = 'Cancel', type = 'danger', onConfirm }) => {
+    setConfirmModal({
+      isOpen: true,
+      title,
+      message,
+      confirmText,
+      cancelText,
+      type,
+      onConfirm: () => {
+        if (onConfirm) onConfirm();
+        setConfirmModal(prev => ({ ...prev, isOpen: false }));
+      }
+    });
+  }, []);
+
+  const hideConfirm = useCallback(() => {
+    setConfirmModal(prev => ({ ...prev, isOpen: false }));
+  }, []);
+
   const login = async (email, password) => {
     if (!email || !password) return false;
 
@@ -811,6 +841,9 @@ export const AdminProvider = ({ children }) => {
         toast,
         showToast,
         hideToast,
+        confirmModal,
+        showConfirm,
+        hideConfirm,
         // Real-time backend state & actions
         products,
         categories,

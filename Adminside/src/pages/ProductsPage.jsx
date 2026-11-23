@@ -15,7 +15,7 @@ import cropFrontImg from '../assets/black-satin-crop-front.png';
 import cropBackImg from '../assets/black-satin-crop-back.png';
 
 export const ProductsPage = () => {
-  const { navigateTo, products = [], deleteProduct, bulkDeleteProducts, setEditingProduct } = useAdmin();
+  const { navigateTo, products = [], deleteProduct, bulkDeleteProducts, setEditingProduct, showConfirm } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [sortOption, setSortOption] = useState('name-asc');
@@ -89,11 +89,18 @@ export const ProductsPage = () => {
           {selectedItems.length > 0 && (
             <button
               type="button"
-              onClick={async () => {
-                if (window.confirm(`Delete ${selectedItems.length} selected products?`)) {
-                  await bulkDeleteProducts(selectedItems);
-                  setSelectedItems([]);
-                }
+              onClick={() => {
+                showConfirm({
+                  title: 'Delete Selected Products',
+                  message: `Are you sure you want to delete ${selectedItems.length} selected products? This action cannot be undone.`,
+                  confirmText: `Delete (${selectedItems.length})`,
+                  cancelText: 'Cancel',
+                  type: 'danger',
+                  onConfirm: async () => {
+                    await bulkDeleteProducts(selectedItems);
+                    setSelectedItems([]);
+                  }
+                });
               }}
               className="h-[52px] px-6 rounded-[42px] bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white flex items-center gap-2 cursor-pointer transition-all shadow-xs"
             >
@@ -293,10 +300,17 @@ export const ProductsPage = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={async () => {
-                              if (window.confirm(`Delete product "${product.name}"?`)) {
-                                await deleteProduct(product.id);
-                              }
+                            onClick={() => {
+                              showConfirm({
+                                title: 'Delete Product',
+                                message: `Are you sure you want to delete "${product.name}"? This action cannot be undone.`,
+                                confirmText: 'Delete',
+                                cancelText: 'Cancel',
+                                type: 'danger',
+                                onConfirm: async () => {
+                                  await deleteProduct(product.id);
+                                }
+                              });
                             }}
                             className="w-8 h-8 rounded-full flex items-center justify-center text-[#7F7E83] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer border-none bg-transparent"
                             title="Delete Product"
