@@ -81,6 +81,7 @@ app.get('/api/health', (req, res) => {
       returns: '/api/returns (create, list, inspect, status)',
       cart: '/api/cart (get, add, update, remove, clear)',
       dashboard: '/api/dashboard/stats',
+      newsletter: '/api/newsletter (subscribe, subscribers)',
       upload: '/api/upload'
     }
   });
@@ -96,6 +97,7 @@ app.use('/api/returns', require('./routes/returnRoutes'));
 app.use('/api/customers', require('./routes/customerRoutes'));
 app.use('/api/cart', require('./routes/cartRoutes'));
 app.use('/api/dashboard', require('./routes/dashboardRoutes'));
+app.use('/api/newsletter', require('./routes/newsletterRoutes'));
 app.use('/api/upload', require('./routes/uploadRoutes'));
 
 // Aleyna Backend Server entrypoint

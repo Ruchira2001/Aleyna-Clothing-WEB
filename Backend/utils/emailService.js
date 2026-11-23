@@ -388,11 +388,46 @@ async function sendOrderStatusEmail({ order, statusText, trackingNote }) {
   });
 }
 
+/**
+ * 5. Send Newsletter Welcome Email
+ */
+async function sendNewsletterWelcomeEmail({ email }) {
+  if (!email) return;
+
+  const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+  const contentHtml = `
+    <p>Hello,</p>
+    <p>Thank you for subscribing to the <strong>Aleyna Clothing</strong> newsletter!</p>
+    <p>You are now on our VIP list to be the first to discover our latest seasonal collections, exclusive promotions, style guides, and private member offers.</p>
+    <div style="background-color: #FAF5F1; border: 1px solid #EEDDD0; border-radius: 6px; padding: 18px 20px; margin: 24px 0; text-align: center;">
+      <p style="margin: 0 0 6px 0; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; color: #111111;">Exclusive Subscriber Perk</p>
+      <p style="margin: 0; font-size: 14px; color: #555555;">Use promo code <strong style="letter-spacing: 2px; color: #111111; background: #FFF; padding: 3px 8px; border: 1px dashed #999; border-radius: 4px;">ALEYNA10</strong> at checkout for 10% off your next order.</p>
+    </div>
+    <p>Stay inspired and shop effortlessly anytime at our boutique.</p>
+  `;
+
+  const html = getEmailTemplate({
+    preheader: 'Welcome to the Aleyna Clothing Newsletter!',
+    title: 'Welcome to Aleyna Clothing',
+    subtitle: 'You are now subscribed to our exclusive updates & private offers.',
+    contentHtml,
+    ctaText: 'Explore Collections',
+    ctaUrl: `${clientUrl}`
+  });
+
+  return sendEmail({
+    to: email,
+    subject: 'Welcome to Aleyna Clothing Newsletter',
+    html
+  });
+}
+
 module.exports = {
   sendEmail,
   sendWelcomeEmail,
   sendLoginNotificationEmail,
   sendOrderConfirmationEmail,
-  sendOrderStatusEmail
+  sendOrderStatusEmail,
+  sendNewsletterWelcomeEmail
 };
 

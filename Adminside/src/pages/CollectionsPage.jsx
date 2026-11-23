@@ -143,7 +143,7 @@ export const CollectionsPage = () => {
               <option value="name-asc">Sort by name A-Z</option>
               <option value="name-desc">Sort by name Z-A</option>
             </select>
-            <Filter className="w-4 h-4 text-[#000000]" strokeWidth={2} />
+            <Filter className="w-4 h-4 text-[#000000] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={2} />
             <ChevronDown className="w-4 h-4 text-[#000000] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>

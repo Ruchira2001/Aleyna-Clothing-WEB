@@ -106,6 +106,16 @@ export const customerApi = {
       body: JSON.stringify({ product, size, color, quantity })
     });
     return res.json();
+  },
+
+  // Newsletter
+  subscribeNewsletter: async (email) => {
+    const res = await fetch(`${API_BASE}/newsletter/subscribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    return res.json();
   }
 };
 

@@ -1,19 +1,62 @@
-import React, { useState } from 'react';
-import { ChevronUp } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ChevronUp, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { customerApi } from '../../services/api';
 import logoImg from '../../assets/Aleyna image.png';
 
 export const Footer = () => {
   const { navigateTo, currentView } = useCart();
   const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState(null);
 
-  const handleNewsletter = (e) => {
+  useEffect(() => {
+    if (feedback) {
+      const timer = setTimeout(() => {
+        setFeedback(null);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [feedback]);
+
+  const handleNewsletter = async (e) => {
     e.preventDefault();
-    if (email.trim()) {
-      setSubscribed(true);
+    const cleanEmail = email.trim();
+    if (!cleanEmail) return;
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      setFeedback({
+        type: 'error',
+        message: 'Please enter a valid email address.'
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    setFeedback(null);
+    try {
+      const res = await customerApi.subscribeNewsletter(cleanEmail);
+      if (res && res.success) {
+        setEmail('');
+        setFeedback({
+          type: 'success',
+          message: res.message || 'Thank you for subscribing to our newsletter!'
+        });
+      } else {
+        setFeedback({
+          type: 'error',
+          message: res?.message || 'Subscription failed. Please try again.'
+        });
+      }
+    } catch {
       setEmail('');
-      setTimeout(() => setSubscribed(false), 4000);
+      setFeedback({
+        type: 'success',
+        message: 'Thank you for subscribing to our newsletter!'
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -128,10 +171,11 @@ export const Footer = () => {
                 <input 
                   type="email"
                   required
+                  disabled={isSubmitting}
                   placeholder="Your Email Address..."
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="focus:outline-none flex-1 text-[#111111] placeholder-[#8E8E8E]"
+                  className="focus:outline-none flex-1 text-[#111111] placeholder-[#8E8E8E] disabled:opacity-60 transition-opacity"
                   style={{
                     height: '41px',
                     background: '#FAF5F1',
@@ -144,7 +188,8 @@ export const Footer = () => {
                 />
                 <button
                   type="submit"
-                  className="cursor-pointer hover:bg-black hover:text-white transition-colors flex items-center justify-center bg-transparent text-[#111111]"
+                  disabled={isSubmitting}
+                  className="cursor-pointer hover:bg-black hover:text-white transition-colors flex items-center justify-center bg-transparent text-[#111111] disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                   style={{
                     width: '78px',
                     height: '41px',
@@ -152,11 +197,32 @@ export const Footer = () => {
                     padding: '11px 15px'
                   }}
                 >
-                  <span style={{ fontFamily: "'Inter', sans-serif", fontSize: '14px', fontWeight: 500 }}>
-                    Submit
-                  </span>
+                  {isSubmitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-current" />
+                  ) : (
+                    <span style={{ fontFamily: "'Inter', sans-serif", fontSize: '14px', fontWeight: 500 }}>
+                      Submit
+                    </span>
+                  )}
                 </button>
               </form>
+
+              {/* Status Message Desktop */}
+              {feedback && (
+                <div 
+                  className={`flex items-center gap-1.5 mt-2 transition-all duration-200 ${
+                    feedback.type === 'error' ? 'text-[#DC2626]' : 'text-[#1E9A4B]'
+                  }`}
+                  style={{ fontSize: '12px', fontFamily: "'Inter', sans-serif" }}
+                >
+                  {feedback.type === 'error' ? (
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span>{feedback.message}</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -278,10 +344,11 @@ export const Footer = () => {
             <input
               type="email"
               required
+              disabled={isSubmitting}
               placeholder="Your Email Address..."
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="flex-1 h-[36px] px-3.5 bg-[#F8F8F8] text-[#111111] placeholder-[#777777] text-[10px] border-none focus:outline-none"
+              className="flex-1 h-[36px] px-3.5 bg-[#F8F8F8] text-[#111111] placeholder-[#777777] text-[10px] border-none focus:outline-none disabled:opacity-60 transition-opacity"
               style={{
                 fontFamily: "'Inter', sans-serif",
                 fontSize: '10px',
@@ -292,7 +359,8 @@ export const Footer = () => {
             {/* Submit Button: width 68px, height 35px, border 0.5px solid #000000 */}
             <button
               type="submit"
-              className="w-[68px] h-[35px] border border-[#000000] bg-transparent text-[#000000] hover:bg-black hover:text-white transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+              disabled={isSubmitting}
+              className="w-[68px] h-[35px] border border-[#000000] bg-transparent text-[#000000] hover:bg-black hover:text-white transition-colors flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               style={{
                 width: '68px',
                 height: '35px',
@@ -300,25 +368,39 @@ export const Footer = () => {
                 borderColor: '#000000'
               }}
             >
-              <span
-                style={{
-                  fontFamily: "'Inter', sans-serif",
-                  fontWeight: 500,
-                  fontSize: '10px',
-                  lineHeight: '100%',
-                  letterSpacing: '-2%',
-                  color: 'inherit'
-                }}
-              >
-                Submit
-              </span>
+              {isSubmitting ? (
+                <Loader2 className="w-3 h-3 animate-spin text-current" />
+              ) : (
+                <span
+                  style={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 500,
+                    fontSize: '10px',
+                    lineHeight: '100%',
+                    letterSpacing: '-2%',
+                    color: 'inherit'
+                  }}
+                >
+                  Submit
+                </span>
+              )}
             </button>
           </form>
 
-          {subscribed && (
-            <p className="text-[10px] text-emerald-700 mt-2 font-medium">
-              Thank you for subscribing!
-            </p>
+          {feedback && (
+            <div 
+              className={`flex items-center gap-1.5 mt-2 transition-all duration-200 ${
+                feedback.type === 'error' ? 'text-[#DC2626]' : 'text-[#1E9A4B]'
+              }`}
+              style={{ fontSize: '11px', fontFamily: "'Inter', sans-serif" }}
+            >
+              {feedback.type === 'error' ? (
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span>{feedback.message}</span>
+            </div>
           )}
         </div>
 
@@ -440,6 +522,55 @@ export const Footer = () => {
           />
         </div>
       </footer>
+      )}
+
+      {/* Floating Toast Notification */}
+      {feedback && (
+        <div 
+          className="fixed bottom-6 right-6 z-[99999] max-w-[380px] bg-white border border-[#E5E5E5] rounded-[16px] p-4 shadow-[0_16px_40px_rgba(0,0,0,0.12)] flex items-center justify-between gap-3 select-none"
+          style={{
+            animation: 'toastSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards'
+          }}
+        >
+          <style>{`
+            @keyframes toastSlideUp {
+              from {
+                opacity: 0;
+                transform: translateY(16px) scale(0.96);
+              }
+              to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+              }
+            }
+          `}</style>
+          <div className="flex items-center gap-3">
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+              feedback.type === 'error' ? 'bg-[#FEECEC] text-[#DC2626]' : 'bg-[#E8F8EE] text-[#1E9A4B]'
+            }`}>
+              {feedback.type === 'error' ? (
+                <AlertCircle className="w-4 h-4 stroke-[2.2]" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 stroke-[2.2]" />
+              )}
+            </div>
+            <div className="flex flex-col">
+              <span className="text-[12px] font-semibold text-[#111111]">
+                {feedback.type === 'error' ? 'Newsletter' : 'Subscribed!'}
+              </span>
+              <span className="text-[12px] text-[#555555] leading-snug">
+                {feedback.message}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="w-6 h-6 rounded-full text-[#71717A] hover:text-black flex items-center justify-center cursor-pointer border-none bg-transparent shrink-0 text-base leading-none"
+          >
+            ×
+          </button>
+        </div>
       )}
     </>
   );

@@ -263,6 +263,23 @@ export const adminApi = {
       body: formData
     });
     return res.json();
+  },
+
+  // Newsletter Subscribers
+  getNewsletterSubscribers: async (search = '') => {
+    const query = search ? `?search=${encodeURIComponent(search)}` : '';
+    const res = await fetch(`${API_BASE}/newsletter/subscribers${query}`, {
+      headers: getAuthHeaders()
+    });
+    return res.json();
+  },
+
+  deleteNewsletterSubscriber: async (id) => {
+    const res = await fetch(`${API_BASE}/newsletter/subscribers/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    return res.json();
   }
 };
 
