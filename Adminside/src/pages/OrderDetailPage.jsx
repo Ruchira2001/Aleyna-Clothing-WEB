@@ -14,20 +14,18 @@ import cropFrontImg from '../assets/black-satin-crop-front.png';
 import yellowDressImg from '../assets/5f2708abded80f0ceaf3faf5aa06391ac5f53ab0.png';
 
 export const OrderDetailPage = () => {
-  const { navigateTo, updateDeliveryTracking, updateOrderStatus, selectedOrderId, orders = [] } = useAdmin();
+  const { navigateTo, updateDeliveryTracking, updateOrderStatus, selectedOrderId, orders = [], showToast } = useAdmin();
 
   const [orderData, setOrderData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   // Status and Modals
   const [orderStatus, setOrderStatus] = useState('Processing');
-  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [isDeliveryModalOpen, setIsDeliveryModalOpen] = useState(false);
 
   // Delivery details modal state
   const [deliveryService, setDeliveryService] = useState('FDR');
   const [trackingId, setTrackingId] = useState('WXhv556t');
-  const [deliveryStatusChoice, setDeliveryStatusChoice] = useState('Mark as Shipped');
 
   // Customer details
   const [customerName, setCustomerName] = useState('Vinod Canda');
@@ -85,30 +83,53 @@ export const OrderDetailPage = () => {
     window.print();
   };
 
-  const handleStatusConfirm = async () => {
-    setIsStatusModalOpen(false);
-    const targetId = orderData?.orderNumber || selectedOrderId || 'AL11025';
-    if (deliveryStatusChoice === 'Mark as Shipped') {
-      setIsDeliveryModalOpen(true);
-    } else {
-      setOrderStatus('Delivering');
-      if (updateOrderStatus) {
-        await updateOrderStatus(targetId, 'Delivering');
-      }
-    }
+  const openDeliveryModal = () => {
+    setTrackingId(deliveryTracking || orderData?.deliveryTracking?.trackingId || 'WXhv556t');
+    setDeliveryService(orderData?.deliveryTracking?.service || deliveryService || 'FDR');
+    setIsDeliveryModalOpen(true);
   };
 
   const handleDeliveryConfirm = async () => {
+    const finalTrackingId = (trackingId || deliveryTracking || '').trim();
+    const finalService = (deliveryService || 'FDR').trim();
     setIsDeliveryModalOpen(false);
     setOrderStatus('Shipped');
-    setDeliveryTracking(trackingId);
-    const targetId = orderData?.orderNumber || selectedOrderId || 'AL11025';
+    setDeliveryTracking(finalTrackingId);
+    setDeliveryService(finalService);
+    setOrderData(prev => prev ? ({
+      ...prev,
+      status: 'Shipped',
+      deliveryTracking: {
+        ...(prev.deliveryTracking || {}),
+        service: finalService,
+        trackingId: finalTrackingId,
+        shippedAt: new Date()
+      }
+    }) : prev);
+
+    const targetId = orderData?.orderNumber || orderData?._id || selectedOrderId || 'AL11025';
     if (updateDeliveryTracking) {
-      await updateDeliveryTracking(targetId, {
-        service: deliveryService,
-        trackingId,
-        status: 'Shipped'
-      });
+      try {
+        const res = await updateDeliveryTracking(targetId, {
+          service: finalService,
+          trackingId: finalTrackingId,
+          status: 'Shipped'
+        });
+        if (res && res.order) {
+          setOrderData(res.order);
+          setDeliveryTracking(res.order.deliveryTracking?.trackingId || finalTrackingId);
+          setDeliveryService(res.order.deliveryTracking?.service || finalService);
+          setOrderStatus(res.order.status || 'Shipped');
+        }
+        if (showToast) {
+          showToast(`Tracking ID "${finalTrackingId}" updated successfully! Order marked as Shipped.`, 'success');
+        }
+      } catch (err) {
+        console.error('Failed to update tracking:', err);
+        if (showToast) showToast('Failed to update tracking ID', 'error');
+      }
+    } else if (showToast) {
+      showToast(`Tracking ID "${finalTrackingId}" updated successfully!`, 'success');
     }
   };
 
@@ -118,6 +139,15 @@ export const OrderDetailPage = () => {
     const targetId = orderData?.orderNumber || selectedOrderId || 'AL11025';
     if (updateOrderStatus) {
       await updateOrderStatus(targetId, newStatus, paymentStatus);
+    }
+    if (showToast) {
+      if (newStatus === 'Completed') {
+        showToast(`Order #${targetId} completed successfully! Payment status updated to Paid.`, 'success');
+      } else if (newStatus === 'Cancelled') {
+        showToast(`Order #${targetId} has been cancelled.`, 'info');
+      } else {
+        showToast(`Order #${targetId} status updated to ${newStatus}.`, 'success');
+      }
     }
   };
 
@@ -190,7 +220,7 @@ export const OrderDetailPage = () => {
             {/* Update Button */}
             <button
               type="button"
-              onClick={() => setIsStatusModalOpen(true)}
+              onClick={openDeliveryModal}
               className="h-[44px] px-6 rounded-[88px] bg-[#1B1B1B] hover:bg-black active:scale-[0.98] flex items-center justify-center cursor-pointer transition-all text-white text-[14px] font-normal tracking-[-0.05em] shadow-xs"
             >
               Update
@@ -224,7 +254,7 @@ export const OrderDetailPage = () => {
               {orderItems.map((item, idx) => {
                 const itemImg = item.image 
                   ? (item.image.startsWith('/uploads') ? `http://localhost:5000${item.image}` : item.image)
-                  : cropFrontImg;
+                  : (item.images && item.images[0] ? (item.images[0].startsWith('/uploads') ? `http://localhost:5000${item.images[0]}` : item.images[0]) : (idx === 1 ? yellowDressImg : cropFrontImg));
                 return (
                   <div key={idx} className="flex items-center justify-between py-2 border-b border-[#ECECEC] last:border-b-0">
                     <div className="flex items-center gap-4">
@@ -232,6 +262,10 @@ export const OrderDetailPage = () => {
                         <img 
                           src={itemImg} 
                           alt={item.name} 
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = idx === 1 ? yellowDressImg : cropFrontImg;
+                          }}
                           className="w-full h-full object-cover" 
                         />
                       </div>
@@ -334,12 +368,37 @@ export const OrderDetailPage = () => {
                   <input
                     type="text"
                     value={deliveryTracking}
-                    onChange={(e) => setDeliveryTracking(e.target.value)}
+                    onChange={(e) => {
+                      setDeliveryTracking(e.target.value);
+                      setTrackingId(e.target.value);
+                    }}
+                    onBlur={async () => {
+                      const val = (deliveryTracking || '').trim();
+                      if (val && val !== orderData?.deliveryTracking?.trackingId) {
+                        const targetId = orderData?.orderNumber || orderData?._id || selectedOrderId || 'AL11025';
+                        if (updateDeliveryTracking) {
+                          await updateDeliveryTracking(targetId, {
+                            service: deliveryService || 'FDR',
+                            trackingId: val,
+                            status: orderStatus
+                          });
+                          setOrderData(prev => prev ? ({
+                            ...prev,
+                            deliveryTracking: {
+                              ...(prev.deliveryTracking || {}),
+                              service: deliveryService || 'FDR',
+                              trackingId: val
+                            }
+                          }) : prev);
+                          if (showToast) showToast('Delivery tracking saved successfully', 'success');
+                        }
+                      }
+                    }}
                     className="w-full h-[48px] pl-6 pr-12 rounded-[35px] border border-[#EEEEEE] text-[14px] text-[#111111] bg-white focus:outline-none focus:border-black"
                   />
                   <button
                     type="button"
-                    onClick={() => setIsDeliveryModalOpen(true)}
+                    onClick={openDeliveryModal}
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-black cursor-pointer border-none bg-transparent"
                     title="Edit tracking"
                   >
@@ -446,7 +505,9 @@ export const OrderDetailPage = () => {
                   <h4 className="text-[14px] font-normal text-neutral-800 m-0 leading-tight">Shipped</h4>
                   <span className="text-[11px] text-[#7F7E83]">{orderStatus === 'Shipped' ? 'In Transit' : orderStatus === 'Completed' ? 'Delivered' : 'Upcoming'}</span>
                 </div>
-                <p className="text-[12px] text-[#7F7E83] m-0 mt-0.5">Dispatched with {deliveryService || 'FDR'} courier</p>
+                <p className="text-[12px] text-[#7F7E83] m-0 mt-0.5">
+                  Dispatched with {deliveryService || 'FDR'} courier{deliveryTracking ? ` (${deliveryTracking})` : ''}
+                </p>
               </div>
 
               {/* Step 5: Completed */}
@@ -465,7 +526,7 @@ export const OrderDetailPage = () => {
             {/* Update Button in Status Card */}
             <button
               type="button"
-              onClick={() => setIsStatusModalOpen(true)}
+              onClick={openDeliveryModal}
               className="w-full h-[48px] rounded-[35px] bg-[#1B1B1B] hover:bg-black active:scale-[0.98] text-white text-[14px] font-medium tracking-[-0.05em] transition-all cursor-pointer mt-2"
             >
               Update Status
@@ -477,15 +538,6 @@ export const OrderDetailPage = () => {
             <h3 className="text-[18px] font-medium text-[#000000] tracking-[-0.05em] m-0">
               Atelier Operations
             </h3>
-
-            {/* Refund */}
-            <button
-              type="button"
-              onClick={() => handleAtelierStatus('Refunded', 'Refunded')}
-              className="w-full h-[48px] rounded-[35px] border border-red-200 text-red-600 bg-white hover:bg-red-50 active:scale-[0.99] text-[14px] font-medium tracking-[-0.05em] transition-all cursor-pointer"
-            >
-              Refund Order
-            </button>
 
             {/* Cancel Order */}
             <button
@@ -508,71 +560,7 @@ export const OrderDetailPage = () => {
         </div>
       </div>
 
-      {/* MODAL 1: Order Status Modal (Screenshot 3) */}
-      {isStatusModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-[480px] bg-white rounded-[24px] p-8 shadow-2xl border border-[#EEEEEE] flex flex-col relative">
-            <button
-              type="button"
-              onClick={() => setIsStatusModalOpen(false)}
-              className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center absolute right-6 top-6 hover:bg-neutral-800 transition-colors cursor-pointer border-none"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="flex items-center gap-3">
-              <h3 className="text-[20px] font-semibold text-black tracking-[-0.03em] m-0">
-                Order Status
-              </h3>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] bg-[#E8F8EE] text-[#1E9A4B]">
-                {orderStatus}
-              </span>
-            </div>
-            <p className="text-[13px] text-neutral-400 mt-1 mb-6">
-              Order #{orderData?.orderNumber || selectedOrderId || 'AL11025'}
-            </p>
-
-            <div className="grid grid-cols-2 gap-3 mb-6">
-              {/* Option 1: Mark as Shipped */}
-              <button
-                type="button"
-                onClick={() => setDeliveryStatusChoice('Mark as Shipped')}
-                className={`h-[48px] rounded-[35px] text-[14px] font-medium tracking-[-0.05em] transition-all cursor-pointer flex items-center justify-center ${
-                  deliveryStatusChoice === 'Mark as Shipped'
-                    ? 'bg-[#1B1B1B] text-white'
-                    : 'bg-white border border-[#EEEEEE] text-black hover:bg-neutral-50'
-                }`}
-              >
-                Mark as Shipped
-              </button>
-
-              {/* Option 2: Mark as Delivering */}
-              <button
-                type="button"
-                onClick={() => setDeliveryStatusChoice('Mark as Delivering')}
-                className={`h-[48px] rounded-[35px] text-[14px] font-medium tracking-[-0.05em] transition-all cursor-pointer flex items-center justify-center ${
-                  deliveryStatusChoice === 'Mark as Delivering'
-                    ? 'bg-[#1B1B1B] text-white'
-                    : 'bg-white border border-[#EEEEEE] text-black hover:bg-neutral-50'
-                }`}
-              >
-                Mark as Delivering
-              </button>
-            </div>
-
-            {/* Confirm */}
-            <button
-              type="button"
-              onClick={handleStatusConfirm}
-              className="w-full h-[48px] rounded-[35px] bg-[#1B1B1B] hover:bg-black active:scale-[0.98] text-white text-[14px] font-medium tracking-[-0.05em] transition-all cursor-pointer"
-            >
-              Confirm
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 2: Delivery Details Modal (Screenshot 4) */}
+      {/* DELIVERY DETAILS MODAL (Image 2) */}
       {isDeliveryModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="w-full max-w-[480px] bg-white rounded-[24px] p-8 shadow-2xl border border-[#EEEEEE] flex flex-col relative">
@@ -593,7 +581,9 @@ export const OrderDetailPage = () => {
               </span>
             </div>
             <p className="text-[13px] text-neutral-400 mt-1 mb-6">
-              Order #{orderData?.orderNumber || selectedOrderId || 'AL11025'}
+              {orderData?.createdAt 
+                ? new Date(orderData.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) 
+                : 'Nov 20, 2026 at 4:36PM'}
             </p>
 
             <div className="grid grid-cols-2 gap-3 mb-6">

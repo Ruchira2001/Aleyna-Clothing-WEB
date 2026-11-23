@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { adminApi } from '../services/api';
 import { getSocket } from '../services/socket';
 
@@ -363,7 +363,21 @@ export const AdminProvider = ({ children }) => {
     }
   }, [adminUser]);
 
-  const showToast = () => {};
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  const showToast = useCallback((message, type = 'success', duration = 3500) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ id: Date.now(), message, type });
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+    }, duration);
+  }, []);
+
+  const hideToast = useCallback(() => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast(null);
+  }, []);
 
   const login = async (email, password) => {
     if (!email || !password) return false;
@@ -418,6 +432,7 @@ export const AdminProvider = ({ children }) => {
       const res = await adminApi.createProduct(productData);
       if (res && res.success) {
         await refreshData();
+        showToast('Product added successfully!', 'success');
         return res.product;
       }
     } catch (e) {
@@ -444,6 +459,7 @@ export const AdminProvider = ({ children }) => {
       }
     };
     setProducts(prev => [newP, ...prev]);
+    showToast('Product added successfully!', 'success');
     return newP;
   };
 
@@ -494,11 +510,13 @@ export const AdminProvider = ({ children }) => {
       const res = await adminApi.updateProduct(id, productData);
       if (res && res.success) {
         await refreshData();
+        showToast('Product updated successfully!', 'success');
         return res.product;
       }
     } catch (e) {
       console.warn('Update product backend warning:', e);
     }
+    showToast('Product updated successfully!', 'success');
   };
 
   const deleteProduct = async (id) => {
@@ -517,6 +535,7 @@ export const AdminProvider = ({ children }) => {
       }
       return remaining;
     });
+    showToast('Product removed successfully.', 'success');
   };
 
   const bulkDeleteProducts = async (ids) => {
@@ -535,6 +554,7 @@ export const AdminProvider = ({ children }) => {
       }
       return remaining;
     });
+    showToast(`${ids.length} products removed successfully.`, 'success');
   };
 
   const addCategory = async (categoryData) => {
@@ -542,6 +562,7 @@ export const AdminProvider = ({ children }) => {
       const res = await adminApi.createCategory(categoryData);
       if (res && res.success) {
         await refreshData();
+        showToast('Category created successfully!', 'success');
         return res.category;
       }
     } catch (e) {
@@ -557,6 +578,7 @@ export const AdminProvider = ({ children }) => {
       image: categoryData.image || imgTops
     };
     setCategories(prev => [newC, ...prev]);
+    showToast('Category created successfully!', 'success');
     return newC;
   };
 
@@ -565,6 +587,7 @@ export const AdminProvider = ({ children }) => {
       const res = await adminApi.updateCategory(id, categoryData);
       if (res && res.success) {
         await refreshData();
+        showToast('Category updated successfully!', 'success');
         return res.category;
       }
     } catch (e) {
@@ -584,6 +607,7 @@ export const AdminProvider = ({ children }) => {
       }
       return c;
     }));
+    showToast('Category updated successfully!', 'success');
   };
 
   const deleteCategory = async (id) => {
@@ -594,6 +618,7 @@ export const AdminProvider = ({ children }) => {
       console.warn('Delete category backend warning:', e);
     }
     setCategories(prev => prev.filter(c => c.id !== id));
+    showToast('Category removed successfully.', 'success');
   };
 
   const addCollection = async (collectionData) => {
@@ -601,6 +626,7 @@ export const AdminProvider = ({ children }) => {
       const res = await adminApi.createCollection(collectionData);
       if (res && res.success) {
         await refreshData();
+        showToast('Collection created successfully!', 'success');
         return res.collection;
       }
     } catch (e) {
@@ -616,6 +642,7 @@ export const AdminProvider = ({ children }) => {
       image: collectionData.image || imgNewArrivals
     };
     setCollections(prev => [newCol, ...prev]);
+    showToast('Collection created successfully!', 'success');
     return newCol;
   };
 
@@ -624,6 +651,7 @@ export const AdminProvider = ({ children }) => {
       const res = await adminApi.updateCollection(id, collectionData);
       if (res && res.success) {
         await refreshData();
+        showToast('Collection updated successfully!', 'success');
         return res.collection;
       }
     } catch (e) {
@@ -643,6 +671,7 @@ export const AdminProvider = ({ children }) => {
       }
       return col;
     }));
+    showToast('Collection updated successfully!', 'success');
   };
 
   const deleteCollection = async (id) => {
@@ -653,6 +682,7 @@ export const AdminProvider = ({ children }) => {
       console.warn('Delete collection backend warning:', e);
     }
     setCollections(prev => prev.filter(c => c.id !== id));
+    showToast('Collection removed successfully.', 'success');
   };
 
   const updateOrderStatus = async (id, status, paymentStatus) => {
@@ -666,13 +696,27 @@ export const AdminProvider = ({ children }) => {
   };
 
   const updateDeliveryTracking = async (id, trackingData) => {
+    let res = null;
     try {
-      await adminApi.updateDeliveryTracking(id, trackingData);
+      res = await adminApi.updateDeliveryTracking(id, trackingData);
       await refreshData();
     } catch (e) {
       console.warn('Tracking backend warning:', e);
     }
-    setOrders(prev => prev.map(o => o.id === id ? { ...o, status: trackingData.status || o.status } : o));
+    setOrders(prev => {
+      const updated = prev.map(o => o.id === id ? { 
+        ...o, 
+        status: trackingData.status || o.status,
+        raw: res?.order || (o.raw ? { ...o.raw, status: trackingData.status || o.raw.status, deliveryTracking: { ...(o.raw.deliveryTracking || {}), ...trackingData } } : o.raw)
+      } : o);
+      try {
+        localStorage.setItem('aleyna_admin_orders', JSON.stringify(updated));
+      } catch (err) {
+        console.warn('Failed to cache orders:', err);
+      }
+      return updated;
+    });
+    return res;
   };
 
   const updateReturnStatus = async (id, status, notes) => {
@@ -683,6 +727,7 @@ export const AdminProvider = ({ children }) => {
       console.warn('Return status backend warning:', e);
     }
     setReturns(prev => prev.map(r => r.id === id ? { ...r, status } : r));
+    showToast(`Return status updated to ${status}.`, 'success');
   };
 
   const updateAdminProfile = async (profileData) => {
@@ -694,10 +739,13 @@ export const AdminProvider = ({ children }) => {
         }
         setAdminUser(res.adminUser);
         localStorage.setItem('aleyna_admin_user', JSON.stringify(res.adminUser));
+        showToast('Admin profile updated successfully!', 'success');
         return { success: true, message: res.message || 'Account details updated successfully', adminUser: res.adminUser };
       }
+      showToast(res?.message || 'Failed to update account details', 'error');
       return { success: false, message: res?.message || 'Failed to update account details' };
     } catch (err) {
+      showToast(err.message || 'Error updating account details', 'error');
       return { success: false, message: err.message || 'Error updating account details' };
     }
   };
@@ -707,10 +755,13 @@ export const AdminProvider = ({ children }) => {
       const res = await adminApi.createCustomer(customerData);
       if (res && res.success) {
         await refreshData();
+        showToast('Customer created successfully!', 'success');
         return res;
       }
+      showToast(res?.message || 'Failed to create customer', 'error');
       return res;
     } catch (err) {
+      showToast(err.message || 'Error creating customer', 'error');
       return { success: false, message: err.message };
     }
   };
@@ -720,10 +771,13 @@ export const AdminProvider = ({ children }) => {
       const res = await adminApi.updateCustomer(id, customerData);
       if (res && res.success) {
         await refreshData();
+        showToast('Customer details updated successfully!', 'success');
         return res;
       }
+      showToast(res?.message || 'Failed to update customer', 'error');
       return res;
     } catch (err) {
+      showToast(err.message || 'Error updating customer', 'error');
       return { success: false, message: err.message };
     }
   };
@@ -733,10 +787,13 @@ export const AdminProvider = ({ children }) => {
       const res = await adminApi.deleteCustomer(id);
       if (res && res.success) {
         await refreshData();
+        showToast('Customer removed successfully.', 'success');
         return res;
       }
+      showToast(res?.message || 'Failed to remove customer', 'error');
       return res;
     } catch (err) {
+      showToast(err.message || 'Error removing customer', 'error');
       return { success: false, message: err.message };
     }
   };
@@ -751,8 +808,9 @@ export const AdminProvider = ({ children }) => {
         currentView,
         setCurrentView,
         navigateTo,
-        toast: null,
+        toast,
         showToast,
+        hideToast,
         // Real-time backend state & actions
         products,
         categories,

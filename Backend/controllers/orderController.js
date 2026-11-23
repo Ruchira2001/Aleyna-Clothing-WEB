@@ -322,22 +322,26 @@ exports.updateDeliveryTracking = async (req, res, next) => {
     }
 
     let trackingUpdated = false;
+    if (!order.deliveryTracking) {
+      order.deliveryTracking = { service: 'FDR', trackingId: '' };
+    }
     if (service && order.deliveryTracking.service !== service) {
       order.deliveryTracking.service = service;
       trackingUpdated = true;
     }
-    if (trackingId && order.deliveryTracking.trackingId !== trackingId) {
+    if (trackingId !== undefined && order.deliveryTracking.trackingId !== trackingId) {
       order.deliveryTracking.trackingId = trackingId;
       trackingUpdated = true;
     }
     if (status) {
       if (order.status !== status) trackingUpdated = true;
       order.status = status;
-      if (status === 'Shipped') {
+      if (status === 'Shipped' && !order.deliveryTracking.shippedAt) {
         order.deliveryTracking.shippedAt = new Date();
       }
     }
 
+    order.markModified('deliveryTracking');
     await order.save();
 
     // Send Delivery Tracking / Status Update Notifications (Email + SMS)
