@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { products } from '../data/products';
 import ProductCard from '../components/product/ProductCard';
 import { useCart } from '../context/CartContext';
+import { getImageUrl } from '../utils/imageUrl';
 
 export const SkirtsSection = () => {
   const { navigateTo, productsList, openProductDetail } = useCart();
@@ -184,11 +185,7 @@ export const SkirtsSection = () => {
           }}
         >
           {skirts.map((item) => {
-            const displayImg = item.images?.[0]
-              ? (typeof item.images[0] === 'string' && item.images[0].startsWith('/uploads')
-                  ? `http://localhost:5000${item.images[0]}`
-                  : item.images[0])
-              : '';
+            const displayImg = item.images?.[0] ? getImageUrl(item.images[0]) : '';
             const priceText = item.formattedPrice || (item.price ? `LKR ${Number(item.price).toLocaleString()}` : 'LKR 3,800.00');
 
             return (

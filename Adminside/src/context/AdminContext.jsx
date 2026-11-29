@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { adminApi } from '../services/api';
 import { getSocket } from '../services/socket';
+import { getImageUrl } from '../utils/imageUrl';
 
 // Fallback image assets for mock/offline display
 import cropFrontImg from '../assets/black-satin-crop-front.png';
@@ -197,7 +198,7 @@ export const AdminProvider = ({ children }) => {
           status: p.status || 'Active',
           price: p.price !== undefined ? (String(p.price).startsWith('Rs.') ? p.price : `Rs.${p.price}`) : (p.formattedPrice || 'Rs.6500'),
           inventory: `${p.inventory !== undefined ? p.inventory : 12} Left`,
-          image: p.images?.[0] ? (p.images[0].startsWith('/uploads') ? `http://localhost:5000${p.images[0]}` : p.images[0]) : cropFrontImg,
+          image: p.images?.[0] ? getImageUrl(p.images[0]) : cropFrontImg,
           raw: p
         }));
         setProducts(mappedProducts);
@@ -215,7 +216,7 @@ export const AdminProvider = ({ children }) => {
           description: c.description,
           status: c.status || 'Active',
           inventory: `${c.productCount || 0} Products`,
-          image: c.image ? (c.image.startsWith('/uploads') ? `http://localhost:5000${c.image}` : c.image) : imgTops,
+          image: c.image ? getImageUrl(c.image) : imgTops,
           raw: c
         }));
         setCategories(mappedCategories);
@@ -233,7 +234,7 @@ export const AdminProvider = ({ children }) => {
           description: col.description,
           status: col.status || 'Active',
           inventory: `${col.productCount || 0} Products`,
-          image: col.image ? (col.image.startsWith('/uploads') ? `http://localhost:5000${col.image}` : col.image) : imgNewArrivals,
+          image: col.image ? getImageUrl(col.image) : imgNewArrivals,
           raw: col
         }));
         setCollections(mappedCollections);

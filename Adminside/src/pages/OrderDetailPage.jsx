@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import cropFrontImg from '../assets/black-satin-crop-front.png';
 import yellowDressImg from '../assets/5f2708abded80f0ceaf3faf5aa06391ac5f53ab0.png';
+import { getImageUrl } from '../utils/imageUrl';
 
 export const OrderDetailPage = () => {
   const { navigateTo, updateDeliveryTracking, updateOrderStatus, selectedOrderId, orders = [], showToast, showConfirm } = useAdmin();
@@ -252,9 +253,8 @@ export const OrderDetailPage = () => {
 
             <div className="w-full bg-white rounded-[16px] border border-[#ECECEC] p-5 flex flex-col gap-4">
               {orderItems.map((item, idx) => {
-                const itemImg = item.image 
-                  ? (item.image.startsWith('/uploads') ? `http://localhost:5000${item.image}` : item.image)
-                  : (item.images && item.images[0] ? (item.images[0].startsWith('/uploads') ? `http://localhost:5000${item.images[0]}` : item.images[0]) : (idx === 1 ? yellowDressImg : cropFrontImg));
+                const rawImg = item.image || (item.images && item.images[0]);
+                const itemImg = rawImg ? getImageUrl(rawImg) : (idx === 1 ? yellowDressImg : cropFrontImg);
                 return (
                   <div key={idx} className="flex items-center justify-between py-2 border-b border-[#ECECEC] last:border-b-0">
                     <div className="flex items-center gap-4">

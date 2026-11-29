@@ -3,6 +3,7 @@ import { Heart, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { AccountSidebar } from '../components/account/AccountSidebar';
 import { products } from '../data/products';
+import { getImageUrl } from '../utils/imageUrl';
 
 const inter = "'Inter', sans-serif";
 
@@ -47,9 +48,7 @@ export const FavouritesPage = () => {
   const getImageSrc = (product) => {
     const img = product?.images?.[0] || product?.image;
     if (!img) return '';
-    return typeof img === 'string' && img.startsWith('/uploads')
-      ? `http://localhost:5000${img}`
-      : img;
+    return getImageUrl(img);
   };
 
   const getFormattedPrice = (product) => {

@@ -3,6 +3,7 @@ import { Heart, Minus, Plus, ArrowLeft, ChevronLeft, ChevronRight, X } from 'luc
 import { useCart } from '../context/CartContext';
 import { products } from '../data/products';
 import ProductCard from '../components/product/ProductCard';
+import { getImageUrl } from '../utils/imageUrl';
 
 const COLOR_PRESETS = {
   'black': '#000000',
@@ -81,9 +82,7 @@ export const ProductDetailPage = () => {
   const [showSizeChart, setShowSizeChart] = useState(false);
 
   const rawSizeChart = product?.sizeChart || product?.details?.sizeChart;
-  const sizeChartUrl = rawSizeChart 
-    ? (typeof rawSizeChart === 'string' && rawSizeChart.startsWith('/uploads') ? `http://localhost:5000${rawSizeChart}` : rawSizeChart)
-    : null;
+  const sizeChartUrl = rawSizeChart ? getImageUrl(rawSizeChart) : null;
 
   // Helper to determine exact stock for any size + color combination
   const getVariantStock = (size, color) => {

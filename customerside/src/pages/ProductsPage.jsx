@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { products } from '../data/products';
 import ProductCard from '../components/product/ProductCard';
 import { useCart } from '../context/CartContext';
+import { getImageUrl } from '../utils/imageUrl';
 
 export const ProductsPage = () => {
   const { 
@@ -320,11 +321,7 @@ export const ProductsPage = () => {
         <div className="w-full max-w-[393px] mx-auto px-5 pt-5 pb-20">
           <div className="grid grid-cols-2 gap-x-4 gap-y-6">
             {filteredProducts.map((product) => {
-              const displayImg = product.images?.[0]
-                ? typeof product.images[0] === 'string' && product.images[0].startsWith('/uploads')
-                  ? `http://localhost:5000${product.images[0]}`
-                  : product.images[0]
-                : '';
+              const displayImg = product.images?.[0] ? getImageUrl(product.images[0]) : '';
               const priceText = product.formattedPrice || (product.price ? `LKR ${Number(product.price).toLocaleString()}` : 'LKR 3,150.00');
 
               return (

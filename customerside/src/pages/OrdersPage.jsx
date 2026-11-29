@@ -5,6 +5,7 @@ import { products } from '../data/products';
 import { useCart } from '../context/CartContext';
 import { customerApi } from '../services/api';
 import { getSocket } from '../services/socket';
+import { getImageUrl } from '../utils/imageUrl';
 
 const inter = "'Inter', sans-serif";
 
@@ -211,8 +212,7 @@ export const OrdersPage = () => {
         const mapped = res.orders.map((o) => {
           const resolveImg = (img) => {
             if (!img) return products[0].images[0];
-            if (typeof img === 'string' && img.startsWith('/uploads')) return `http://localhost:5000${img}`;
-            return img;
+            return getImageUrl(img);
           };
 
           return {

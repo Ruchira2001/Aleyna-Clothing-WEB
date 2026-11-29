@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = import.meta.env.VITE_API_URL || (typeof window !== 'undefined' && (window.location.port === '5173' || window.location.port === '5174') ? 'http://localhost:5000/api' : '/api');
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem('aleyna_admin_token');

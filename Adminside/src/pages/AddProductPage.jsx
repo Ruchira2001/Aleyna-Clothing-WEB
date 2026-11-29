@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import cropFrontImg from '../assets/black-satin-crop-front.png';
 import cropBackImg from '../assets/black-satin-crop-back.png';
+import { getImageUrl } from '../utils/imageUrl';
 
 const DEFAULT_SIZES = ['S', 'M', 'L'];
 
@@ -148,13 +149,13 @@ export const AddProductPage = () => {
         : (editingProduct.image ? [editingProduct.image] : []);
       
       const mappedImgs = [
-        rawImgs[0] ? (rawImgs[0].startsWith('/uploads') ? `http://localhost:5000${rawImgs[0]}` : rawImgs[0]) : null,
-        rawImgs[1] ? (rawImgs[1].startsWith('/uploads') ? `http://localhost:5000${rawImgs[1]}` : rawImgs[1]) : null,
-        rawImgs[2] ? (rawImgs[2].startsWith('/uploads') ? `http://localhost:5000${rawImgs[2]}` : rawImgs[2]) : null,
+        rawImgs[0] ? getImageUrl(rawImgs[0]) : null,
+        rawImgs[1] ? getImageUrl(rawImgs[1]) : null,
+        rawImgs[2] ? getImageUrl(rawImgs[2]) : null,
       ];
       setUploadedImages(mappedImgs);
       const rawSizeChart = editingProduct.sizeChart || null;
-      setSizeChartImage(rawSizeChart ? (rawSizeChart.startsWith('/uploads') ? `http://localhost:5000${rawSizeChart}` : rawSizeChart) : null);
+      setSizeChartImage(rawSizeChart ? getImageUrl(rawSizeChart) : null);
 
       const loadedSizes = Array.isArray(editingProduct.sizes) ? editingProduct.sizes : [];
       const loadedColors = Array.isArray(editingProduct.colors) 
@@ -391,10 +392,10 @@ export const AddProductPage = () => {
 
     const cleanImages = uploadedImages
       .filter(Boolean)
-      .map(img => img.startsWith('http://localhost:5000/uploads') ? img.replace('http://localhost:5000', '') : img);
+      .map(img => img.includes('/uploads/') ? img.substring(img.indexOf('/uploads/')) : img);
     const primaryImage = cleanImages[0] || null;
     const cleanSizeChart = sizeChartImage 
-      ? (sizeChartImage.startsWith('http://localhost:5000/uploads') ? sizeChartImage.replace('http://localhost:5000', '') : sizeChartImage) 
+      ? (sizeChartImage.includes('/uploads/') ? sizeChartImage.substring(sizeChartImage.indexOf('/uploads/')) : sizeChartImage) 
       : null;
 
     // Derive only the true active sizes and colors that exist in the non-deleted variant rows

@@ -3,6 +3,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { products as initialProducts } from '../data/products';
 import { customerApi } from '../services/api';
 import { getSocket } from '../services/socket';
+import { getImageUrl } from '../utils/imageUrl';
 
 const CartContext = createContext();
 
@@ -73,11 +74,9 @@ export const CartProvider = ({ children }) => {
           ...p,
           id: p._id || p.id,
           images: p.images && p.images.length 
-            ? p.images.map(img => typeof img === 'string' && img.startsWith('/uploads') ? `http://localhost:5000${img}` : img)
+            ? p.images.map(img => getImageUrl(img))
             : (initialProducts.find(ip => ip.code === p.code)?.images || initialProducts[0].images),
-          sizeChart: p.sizeChart && typeof p.sizeChart === 'string' && p.sizeChart.startsWith('/uploads')
-            ? `http://localhost:5000${p.sizeChart}`
-            : (p.sizeChart || null)
+          sizeChart: p.sizeChart ? getImageUrl(p.sizeChart) : null
         }));
         setProductsList(mapped);
 

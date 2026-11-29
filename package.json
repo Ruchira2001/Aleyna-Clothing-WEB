@@ -1,0 +1,29 @@
+{
+  "name": "aleyna-clothing-fullstack",
+  "version": "1.0.0",
+  "description": "Full-stack all-in-one deployment for Aleyna Clothing Website",
+  "main": "server.js",
+  "scripts": {
+    "postinstall": "npm install --prefix customerside && npm install --prefix Adminside && npm run build",
+    "build:customer": "npm run build --prefix customerside",
+    "build:admin": "npm run build --prefix Adminside",
+    "build": "npm run build:customer && npm run build:admin",
+    "start": "node server.js",
+    "dev:backend": "npm run dev --prefix Backend",
+    "dev:customer": "npm run dev --prefix customerside",
+    "dev:admin": "npm run dev --prefix Adminside"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^17.3.1",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.12.1",
+    "morgan": "^1.10.1",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^10.6.0",
+    "socket.io": "^4.8.4"
+  }
+}
+
